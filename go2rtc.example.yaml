@@ -1,0 +1,29 @@
+# go2rtc configuration template for Windows 10 remote viewing
+# Copy this file to go2rtc.yaml (or run .\scripts\setup_go2rtc.ps1) and edit password/devices.
+# Docs: https://github.com/AlexxIT/go2rtc
+
+api:
+  listen: ":1984"
+  username: "admin"
+  password: "change-me-now"   # IMPORTANT: change this password before remote access
+  static_dir: "www"
+
+rtsp:
+  listen: "127.0.0.1:8554"
+
+webrtc:
+  listen: ":8555"
+
+log:
+  level: info
+
+streams:
+  desktop:
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f gdigrab -framerate 25 -draw_mouse 1 -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p -c:v h264_amf -usage ultralowlatency -bf 0 -g 25 -b:v 3000k -maxrate 3600k -bufsize 4500k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
+
+  mic:
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -audio_buffer_size 50 -i \"audio=YOUR_MICROPHONE_NAME\" -af asetpts=PTS-STARTPTS -c:a libopus -application lowdelay -b:a 64k -ar 48000 -ac 2 -vn -f rtsp -rtsp_transport tcp {output}"
+
+  camera:
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -rtbufsize 64M -i \"video=YOUR_CAMERA_NAME\" -r 25 -vf setpts=PTS-STARTPTS,format=yuv420p -c:v h264_amf -usage ultralowlatency -bf 0 -g 25 -b:v 1500k -maxrate 1800k -bufsize 2250k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"

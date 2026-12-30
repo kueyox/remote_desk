@@ -1,0 +1,16 @@
+# Python virtual environment and cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Downloaded binaries (FFmpeg & go2rtc)
+bin/
+
+# Local runtime config (contains password and local device names)
+go2rtc.yaml
+
+# Logs and OS files
+logs/
+*.log
+.DS_Store
+Thumbs.db
