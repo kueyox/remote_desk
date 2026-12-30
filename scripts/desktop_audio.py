@@ -3,9 +3,12 @@
 Usage in go2rtc.yaml:
   exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}
 
-Captures Windows system playback audio via PyAudioWPatch, normalizes to
-48kHz stereo s16le with silence padding on a drift-compensated 20ms clock,
-and pipes directly into FFmpeg (libopus -> RTSP {output}).
+Improvements:
+- Opens the WASAPI loopback device first and feeds its native sample rate and
+  channel count directly to FFmpeg (-af aresample=48000:async=1), eliminating
+  per-sample Python resampling in normal operation.
+- Periodically checks whether the Windows default output device changed when
+  --device-index is not pinned, seamlessly reopening onto the new speaker.
 """
 
 from __future__ import annotations
@@ -88,6 +91,19 @@ def list_loopback_devices() -> dict[str, Any]:
         p.terminate()
 
 
+def _get_default_output_name(pyaudio: Any) -> str:
+    """Query the current Windows default WASAPI output speaker name."""
+    p = pyaudio.PyAudio()
+    try:
+        wasapi_info = p.get_host_api_info_by_type(pyaudio.paWASAPI)
+        default_out = p.get_device_info_by_index(wasapi_info["defaultOutputDevice"])
+        return str(default_out.get("name", ""))
+    except Exception:
+        return ""
+    finally:
+        p.terminate()
+
+
 def _resolve_loopback_device(p: Any, pyaudio: Any, device_index: int | None) -> dict[str, Any]:
     if device_index is not None:
         info = p.get_device_info_by_index(device_index)
@@ -115,15 +131,18 @@ def _resolve_loopback_device(p: Any, pyaudio: Any, device_index: int | None) -> 
     raise RuntimeError("No WASAPI loopback device found")
 
 
-def _convert_pcm(
+def _fallback_convert_pcm(
     raw: bytes,
     src_rate: int,
     src_channels: int,
     dst_rate: int,
     dst_channels: int,
 ) -> bytes:
+    """Fallback converter used only if a hot-switched speaker differs from FFmpeg's stdin format."""
     if not raw or src_channels <= 0 or dst_channels <= 0:
         return b""
+    if src_rate == dst_rate and src_channels == dst_channels:
+        return raw
 
     samples = array.array("h")
     samples.frombytes(raw)
@@ -133,9 +152,6 @@ def _convert_pcm(
     frame_count = len(samples) // src_channels
     if frame_count <= 0:
         return b""
-
-    if src_rate == dst_rate and src_channels == dst_channels:
-        return raw[: frame_count * src_channels * 2]
 
     if src_channels == dst_channels:
         ch_samples = samples[: frame_count * src_channels]
@@ -217,6 +233,36 @@ def run_bridge(
         sys.stderr.flush()
         return 2
 
+    stop_event = threading.Event()
+
+    def _on_signal(signum: int, frame: Any) -> None:
+        stop_event.set()
+
+    for sig_name in ("SIGINT", "SIGTERM"):
+        sig = getattr(signal, sig_name, None)
+        if sig is not None:
+            try:
+                signal.signal(sig, _on_signal)
+            except ValueError:
+                pass
+
+    # Probe native format from the initial loopback device so FFmpeg handles resampling in C.
+    in_rate = target_rate
+    in_channels = target_channels
+    init_speaker_name = ""
+    try:
+        probe_p = pyaudio.PyAudio()
+        try:
+            init_dev = _resolve_loopback_device(probe_p, pyaudio, device_index)
+            in_rate = max(8000, int(round(float(init_dev.get("defaultSampleRate", target_rate)))))
+            in_channels = max(1, int(init_dev.get("maxInputChannels", target_channels)))
+            init_speaker_name = str(init_dev.get("name", ""))
+        finally:
+            probe_p.terminate()
+    except Exception as exc:
+        sys.stderr.write(f"WARN: initial loopback probe failed ({exc}); using {target_rate}Hz/{target_channels}ch\n")
+        sys.stderr.flush()
+
     ffmpeg_exe = _resolve_ffmpeg(ffmpeg_override)
     cmd = [
         ffmpeg_exe,
@@ -226,13 +272,13 @@ def run_bridge(
         "-f",
         "s16le",
         "-ar",
-        str(target_rate),
+        str(in_rate),
         "-ac",
-        str(target_channels),
+        str(in_channels),
         "-i",
         "pipe:0",
         "-af",
-        "asetpts=PTS-STARTPTS",
+        f"aresample={target_rate}:async=1,asetpts=PTS-STARTPTS",
         "-c:a",
         "libopus",
         "-application",
@@ -250,19 +296,6 @@ def run_bridge(
     else:
         cmd.extend(["-f", "rtsp", "-rtsp_transport", "tcp", output_url])
 
-    stop_event = threading.Event()
-
-    def _on_signal(signum: int, frame: Any) -> None:
-        stop_event.set()
-
-    for sig_name in ("SIGINT", "SIGTERM"):
-        sig = getattr(signal, sig_name, None)
-        if sig is not None:
-            try:
-                signal.signal(sig, _on_signal)
-            except ValueError:
-                pass
-
     ff_proc = subprocess.Popen(
         cmd,
         stdin=subprocess.PIPE,
@@ -273,8 +306,8 @@ def run_bridge(
     assert ff_proc.stdin is not None
 
     tick_seconds = 0.020
-    frames_per_tick = int(round(target_rate * tick_seconds))
-    chunk_bytes = frames_per_tick * target_channels * 2
+    frames_per_tick = max(1, int(round(in_rate * tick_seconds)))
+    chunk_bytes = frames_per_tick * in_channels * 2
     max_buffer_bytes = chunk_bytes * 10
     silence_chunk = b"\x00" * chunk_bytes
 
@@ -283,20 +316,25 @@ def run_bridge(
 
     def _open_stream(p: Any) -> tuple[Any, dict[str, Any]]:
         dev = _resolve_loopback_device(p, pyaudio, device_index)
-        src_rate = int(round(float(dev.get("defaultSampleRate", target_rate))))
-        src_channels = max(1, int(dev.get("maxInputChannels", target_channels)))
+        src_rate = max(8000, int(round(float(dev.get("defaultSampleRate", in_rate)))))
+        src_channels = max(1, int(dev.get("maxInputChannels", in_channels)))
+        need_convert = (src_rate != in_rate) or (src_channels != in_channels)
 
         def _callback(in_data: bytes, frame_count: int, time_info: Any, status_flags: int) -> tuple[None, int]:
             if stop_event.is_set():
                 return (None, pyaudio.paComplete)
             if in_data:
-                converted = _convert_pcm(in_data, src_rate, src_channels, target_rate, target_channels)
-                if converted:
+                payload = (
+                    _fallback_convert_pcm(in_data, src_rate, src_channels, in_rate, in_channels)
+                    if need_convert
+                    else in_data
+                )
+                if payload:
                     with buf_lock:
-                        buf.extend(converted)
+                        buf.extend(payload)
                         if len(buf) > max_buffer_bytes:
                             excess = len(buf) - max_buffer_bytes
-                            align = target_channels * 2
+                            align = in_channels * 2
                             excess -= excess % align
                             if excess > 0:
                                 del buf[:excess]
@@ -316,9 +354,15 @@ def run_bridge(
 
     p = None
     stream = None
+    current_default_name = _get_default_output_name(pyaudio) if device_index is None else ""
     next_tick = time.monotonic()
     last_reopen = 0.0
+    last_default_check = time.monotonic()
     deadline = (time.monotonic() + dry_run_seconds + 0.5) if dry_run_seconds is not None else None
+
+    if init_speaker_name:
+        sys.stderr.write(f"INFO: FFmpeg native input {in_rate}Hz/{in_channels}ch -> Opus {target_rate}Hz/{target_channels}ch\n")
+        sys.stderr.flush()
 
     try:
         while not stop_event.is_set():
@@ -327,8 +371,29 @@ def run_bridge(
             if deadline is not None and time.monotonic() >= deadline:
                 break
 
+            now = time.monotonic()
+            # Hot-switch when Windows default playback device changes (only when not pinned).
+            if device_index is None and now - last_default_check >= 5.0:
+                last_default_check = now
+                new_default_name = _get_default_output_name(pyaudio)
+                if new_default_name and current_default_name and new_default_name != current_default_name:
+                    sys.stderr.write(
+                        f"INFO: default output changed ({current_default_name} -> {new_default_name}); reopening loopback\n"
+                    )
+                    sys.stderr.flush()
+                    current_default_name = new_default_name
+                    if stream is not None:
+                        try:
+                            stream.stop_stream()
+                            stream.close()
+                        except Exception:
+                            pass
+                        stream = None
+                    last_reopen = 0.0
+                elif new_default_name and not current_default_name:
+                    current_default_name = new_default_name
+
             if stream is None or not stream.is_active():
-                now = time.monotonic()
                 if now - last_reopen >= 1.5:
                     last_reopen = now
                     try:
@@ -412,8 +477,8 @@ def main() -> int:
     parser.add_argument("output", nargs="?", default="", help="go2rtc RTSP output URL ({output})")
     parser.add_argument("--list", action="store_true", help="List WASAPI loopback devices as ASCII JSON")
     parser.add_argument("--device-index", type=int, default=None, help="PyAudio device index")
-    parser.add_argument("--rate", type=int, default=48000, help="Output sample rate")
-    parser.add_argument("--channels", type=int, default=2, help="Output channel count")
+    parser.add_argument("--rate", type=int, default=48000, help="Output Opus sample rate")
+    parser.add_argument("--channels", type=int, default=2, help="Output Opus channel count")
     parser.add_argument("--bitrate", default="128k", help="Opus bitrate (e.g. 128k)")
     parser.add_argument("--ffmpeg", default=None, help="Path to ffmpeg executable")
     parser.add_argument("--dry-run-seconds", type=float, default=None, help="Test encoding to null muxer")

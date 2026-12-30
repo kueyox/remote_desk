@@ -1,106 +1,69 @@
 # Windows 10 远程桌面与音视频监控台（go2rtc 极简版）
 
-使用开源单文件 **`go2rtc`**（`AlexxIT/go2rtc`）替代自研服务，仅保留 **1 个配置文件（`go2rtc.yaml`）+ 1 个监控网页（`www/index.html`）+ 1 个系统声音采集脚本（`scripts/desktop_audio.py`）**，通过 **Tailscale / ZeroTier** 即可在公司浏览器低延迟实时观看家里电脑的：
-- **桌面画面 + 音频**：桌面画面 + 系统声音（FFmpeg `gdigrab` + WASAPI Loopback），内置**独立麦克风开关**，系统声音与麦克风**分开调节音量和静音**
+使用开源单文件 **`go2rtc`**（`AlexxIT/go2rtc`）构建，仅保留 **1 个配置文件（`go2rtc.yaml`）+ 1 个暗黑工作室风网页（`www/index.html`）+ 1 个系统声音采集脚本（`scripts/desktop_audio.py`）**，通过 **Tailscale / ZeroTier** 在浏览器中低延迟实时观看多台电脑的：
+- **桌面画面 + 音频**：`ddagrab`（DXGI 桌面复制，无鼠标闪烁）+ WASAPI Loopback（原生采样率交由 FFmpeg `aresample` 处理，支持默认输出设备热切换）；内置**独立麦克风开关**，系统声音与麦克风**分开调节音量和静音（自动记忆）**
 - **摄像头画面**：独立纯视频窗口（DirectShow 按需采集，断开即停流灭灯）
-- **自由窗口布局**：双路分屏、仅看桌面、仅看摄像头和画中画浮窗均支持**自由拖动位置和缩放大小**（自动保存至浏览器 `localStorage`）
+- **画质与源切换**：支持在网页端一键切换 **高清（`desktop` 原生分辨率） / 流畅（`desktop_low`） / 兼容（`desktop_gdi`） / 副屏（`desktop2`）**
+- **多主机管理与自愈**：支持主机别名（或 `?name=RTX5070`）、多主机书签快速跳转、WebRTC 断线指数退避自动重连、一键截图、双击全屏、自由拖放缩放窗口，以及内置 `/api/streams` + `/api/log` 双页签调试浮窗
 
 ---
 
-## 一、目录结构
+## 一、多机硬件自适应预设（RTX 5070 4K / RTX 4060 2K / AMD 核显）
 
-```text
-remote_desk/
-├── go2rtc.yaml                 # 本地配置文件（已 .gitignore，含密码和设备名）
-├── go2rtc.example.yaml         # 配置模板
-├── www/index.html              # 暗黑工作室风格 WebRTC 监控页（由 go2rtc 托管）
-├── scripts/
-│   ├── desktop_audio.py        # WASAPI 系统声音环回 -> FFmpeg Opus -> go2rtc
-│   ├── auto_update.ps1         # 开机静默检查并拉取本仓库最新代码（不碰 bin/ 和 go2rtc.yaml）
-│   ├── launch_hidden.vbs       # 先静默更新代码，再无黑框启动 go2rtc（供计划任务保活）
-│   ├── setup_go2rtc.ps1        # 下载 go2rtc.exe、复用已有 FFmpeg/.venv
-│   ├── run.ps1                 # 前台联调启动脚本
-│   ├── install_autostart.ps1   # 管理员注册开机登录后自动启动 + 防火墙
-│   └── uninstall_autostart.ps1 # 管理员卸载自启任务和防火墙规则
-├── bin/
-│   ├── ffmpeg/ffmpeg.exe       # 保留已有 FFmpeg（不自动更新，避免参数变更）
-│   └── go2rtc/go2rtc.exe       # 由 setup_go2rtc.ps1 下载（按需手动更新）
-├── logs/update.log             # 开机自动更新日志（自动轮转）
-├── .venv/                      # 保留已有 Python 环境（含 pyaudiowpatch）
-└── requirements.txt
-```
+运行 `.\scripts\setup_go2rtc.ps1`（已有配置时加 `-ResetConfig` 重新生成）会自动检测**显卡编码器、主屏物理分辨率（不受 DPI 缩放影响）、显示器数量、摄像头/麦克风/系统声卡**，生成最优 `go2rtc.yaml`：
+
+| 机器类型 | 主流 `desktop`（默认原生分辨率） | 可选额外流 |
+| :--- | :--- | :--- |
+| **RTX 5070 + 4K 显示器** | `h264_nvenc` `p3/ull/cbr`，原生 4K @ `8000k` 30fps | `desktop_low`（720p `1200k`）、`desktop_gdi`（兼容） |
+| **RTX 4060 + 2K 显示器** | `h264_nvenc` `p3/ull/cbr`，原生 2K @ `5000k` 30fps | `desktop_low`（720p `1200k`）、`desktop_gdi`（兼容） |
+| **AMD 核显（公司电脑）** | `h264_amf` `ultralowlatency/cbr`，原生 2K `5000k` / 原生 1080p `3500k` 30fps | `desktop_low`（720p `1200k`）、`desktop_gdi`（兼容） |
+
+> 检测到双屏及以上时还会自动添加 `desktop2`（`output_idx=1`）。所有副流均为**按需启动**，不观看时零占用。
 
 ---
 
 ## 二、3 步启用
 
-### 第 1 步：下载 `go2rtc.exe`
-在项目目录打开 PowerShell 运行：
-
+### 第 1 步：下载依赖并生成本机最优配置
 ```powershell
 .\scripts\setup_go2rtc.ps1
 ```
-
-脚本会自动复用已有的 `bin/ffmpeg/ffmpeg.exe` 和 `.venv`，只下载 `go2rtc.exe`（约 15MB），并打印本机检测到的硬件编码器、摄像头、麦克风和系统声卡。
-
-> 若 GitHub 下载较慢，可手动从 [go2rtc Releases](https://github.com/AlexxIT/go2rtc/releases) 下载 `go2rtc_win64.zip`，解压 `go2rtc.exe` 到 `bin\go2rtc\`。
+如已存在旧的 `go2rtc.yaml` 想按新规则重新生成，请运行 `.\scripts\setup_go2rtc.ps1 -ResetConfig`（然后记得重新修改 `api.password`）。
 
 ### 第 2 步：修改密码并前台测试
-打开 [go2rtc.yaml](file:///d:/codex%20workspace/remote_desk/go2rtc.yaml)，把 `api.password` 从 `change-me-now` 改成你自己的强密码。
-
-然后运行：
-
+打开 `go2rtc.yaml`，将 `api.password` 从 `change-me-now` 改为强密码，然后运行：
 ```powershell
 .\scripts\run.ps1
 ```
+浏览器打开 `http://127.0.0.1:1984`，输入用户名 `admin` 与密码即可。
 
-浏览器打开 `http://127.0.0.1:1984`，输入用户名 `admin` 和你在 `go2rtc.yaml` 设置的密码，点击「连接观看」即可。按 `Ctrl+C` 停止。
-
-> **按需推流**：只有网页点击「连接观看」时，`go2rtc` 才会启动 FFmpeg 采集；点击「断开（停流）」或关闭浏览器后会自动停止推流、熄灭摄像头指示灯。
-
-### 第 3 步：设置开机登录后自动静默启动
-用 **管理员 PowerShell** 运行：
-
+### 第 3 步：安装开机登录后自动静默启动（管理员 PowerShell）
 ```powershell
+# 家里无人值守电脑（RTX 4060 / 5070）建议加上 -DisableSleep 关闭接电自动休眠
+.\scripts\install_autostart.ps1 -DisableSleep
+
+# 普通办公电脑
 .\scripts\install_autostart.ps1
 ```
-
-它会：
-- 清理旧版 `RemoteDeskCore` 服务和 `RemoteDeskCaptureAgent` 任务（如有）
-- 注册当前用户登录时无窗口自动运行的计划任务 `RemoteDeskGo2RTC`（崩溃自动重启）
-- 添加 Windows 防火墙规则：`TCP 1984`（网页与信令）、`UDP/TCP 8555`（WebRTC 音视频流）
-
+修改 `go2rtc.yaml` 后一键重启（管理员 PowerShell）：`.\scripts\restart.ps1`。
 卸载运行（管理员 PowerShell）：`.\scripts\uninstall_autostart.ps1`。
 
 ---
 
-## 三、公司远程访问（Tailscale / ZeroTier）
+## 三、开机静默自动更新
 
-1. 家里和公司电脑都安装并登录 **Tailscale**（或 ZeroTier）。
-2. 在公司浏览器打开 `http://<家里电脑的Tailscale_IP>:1984`。
-3. 如需查看原始流状态或排查 FFmpeg 报错，点击页面右上角「查看流状态」，或直接查看 `http://127.0.0.1:1984/api/streams`。
-
----
-
-## 四、开机静默自动更新
-
-计划任务 `RemoteDeskGo2RTC` 通过 `scripts/launch_hidden.vbs` 启动，会在拉起 `go2rtc.exe` 前自动静默运行 `scripts/auto_update.ps1`：
-- **仅更新本仓库 GitHub 代码**（`www/index.html`、`scripts/` 等），**不会覆盖本地 `go2rtc.yaml`**，也**不会自动更新 `bin/ffmpeg/ffmpeg.exe` 和 `bin/go2rtc/go2rtc.exe`**（避免上游版本参数变化导致无人值守断连）。
-- **断网/超时安全**：最多等待 15 秒检测 `github.com:443`，超时、无网或检测到本地有未提交改动时自动跳过更新，直接启动现有版本。
-- **使用 `--ff-only` 拉取**：若 `requirements.txt` 有变动，会自动在 `.venv` 中更新 Python 依赖。
-- **查看日志 / 手动检查**：更新记录位于 `logs/update.log`；也可随时手动运行 `.\scripts\auto_update.ps1`。
-- **更新后无需重装计划任务**：只要没移动项目文件夹或修改防火墙端口，直接生效。
+计划任务 `RemoteDeskGo2RTC` 启动时会通过 `scripts/launch_hidden.vbs` 先运行 `scripts/auto_update.ps1`：
+- **仅更新本仓库 GitHub 代码**（`www/index.html`、`scripts/` 等），**不会覆盖本地 `go2rtc.yaml`**，也**不会自动更新 `bin/ffmpeg/ffmpeg.exe` 与 `bin/go2rtc/go2rtc.exe`**。
+- **断网/超时安全**：最多等待 15 秒探测 `github.com:443`，超时、无网或检测到本地有未提交改动时自动跳过并启动现有版本。
+- 日志位于 `logs/update.log`；更新后**无需重装计划任务**。
 
 ---
 
-## 五、常见修改与避坑
+## 四、远程访问与进阶提示
 
-- **切换编码器**：在 `go2rtc.yaml` 中将 `h264_amf -usage ultralowlatency` 替换为：
-  - NVIDIA 显卡：`h264_nvenc -preset p1 -tune ull -zerolatency 1`
-  - Intel 核显：`h264_qsv -preset veryfast`
-  - 纯 CPU：`libx264 -preset ultrafast -tune zerolatency -profile:v baseline`
-- **指定摄像头/麦克风**：修改 `go2rtc.yaml` 中的 `video=...` 或 `audio=...`。
+- **Tailscale / ZeroTier**：访问 `http://<Tailscale_IP>:1984`，可在页面顶栏点击主机别名修改显示名（或打开 `?name=家-RTX5070`），点击「主机」把 4 台电脑的地址存为书签一键切换。
+- **可选 HTTPS（Tailscale Serve）**：若需要 HTTPS（部分浏览器特性偏好安全上下文），可在管理员终端运行 `tailscale serve --bg http://127.0.0.1:1984`。
 - **无人值守重启后自动恢复**：桌面抓屏与摄像头需要用户登录桌面（Session 1），请按需配置 Windows 10 自动登录（`netplwiz` 或 `Sysinternals Autologon`）。
-- **关闭显示器黑屏**：可插一个十几元的 **HDMI/DP 显卡欺骗器**，或安装虚拟显示器驱动。
-- **摄像头/麦克风打不开**：检查 Windows 10 **设置 → 隐私 → 摄像头 / 麦克风** 是否已开启「允许桌面应用访问」。
-- **FFmpeg 9.1 注意**：不要在 `-i` 输入参数前添加 `-thread_queue_size`（新版 FFmpeg 会报错退出）。
+- **关闭显示器黑屏**：家里电脑关屏后如无法抓屏，可插一个十几元的 **HDMI/DP 显卡欺骗器**。
+- **摄像头/麦克风权限**：确认 Windows 10 **设置 → 隐私 → 摄像头 / 麦克风** 已开启「允许桌面应用访问」。
+- **FFmpeg 9.1 注意**：不要在 `-i` 输入参数前添加 `-thread_queue_size`。

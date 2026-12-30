@@ -89,14 +89,61 @@ if (Test-Path $Go2RtcExe) {
     }
 }
 
-# 4. Probe local devices and encoders
-Write-Host "[4/4] Probing local devices and H.264 encoders..." -ForegroundColor Cyan
+# 4. Probe local devices, encoders, physical resolution, and active monitor count
+Write-Host "[4/4] Probing local devices, display resolution, and H.264 encoders..." -ForegroundColor Cyan
 $ProbeCode = @"
-import json, os, re, subprocess
+import ctypes, json, os, re, subprocess
+from ctypes import wintypes
+
 ffmpeg = r'bin/ffmpeg/ffmpeg.exe' if os.path.isfile(r'bin/ffmpeg/ffmpeg.exe') else 'ffmpeg'
 env = {**os.environ, 'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8'}
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10, env=env)
+
+# Physical primary display resolution & active display count
+class DEVMODEW(ctypes.Structure):
+    _fields_ = [
+        ('dmDeviceName', wintypes.WCHAR * 32), ('dmSpecVersion', wintypes.WORD),
+        ('dmDriverVersion', wintypes.WORD), ('dmSize', wintypes.WORD),
+        ('dmDriverExtra', wintypes.WORD), ('dmFields', wintypes.DWORD),
+        ('dmPositionX', wintypes.LONG), ('dmPositionY', wintypes.LONG),
+        ('dmDisplayOrientation', wintypes.DWORD), ('dmDisplayFixedOutput', wintypes.DWORD),
+        ('dmColor', ctypes.c_short), ('dmDuplex', ctypes.c_short),
+        ('dmYResolution', ctypes.c_short), ('dmTTOption', ctypes.c_short),
+        ('dmCollate', ctypes.c_short), ('dmFormName', wintypes.WCHAR * 32),
+        ('dmLogPixels', wintypes.WORD), ('dmBitsPerPel', wintypes.DWORD),
+        ('dmPelsWidth', wintypes.DWORD), ('dmPelsHeight', wintypes.DWORD),
+        ('dmDisplayFlags', wintypes.DWORD), ('dmDisplayFrequency', wintypes.DWORD),
+    ]
+
+class DISPLAY_DEVICEW(ctypes.Structure):
+    _fields_ = [
+        ('cb', wintypes.DWORD), ('DeviceName', wintypes.WCHAR * 32),
+        ('DeviceString', wintypes.WCHAR * 128), ('StateFlags', wintypes.DWORD),
+        ('DeviceID', wintypes.WCHAR * 128), ('DeviceKey', wintypes.WCHAR * 128),
+    ]
+
+disp_w, disp_h, disp_hz = 1920, 1080, 60
+active_displays = 0
+try:
+    dm = DEVMODEW()
+    dm.dmSize = ctypes.sizeof(DEVMODEW)
+    if ctypes.windll.user32.EnumDisplaySettingsW(None, -1, ctypes.byref(dm)):
+        disp_w, disp_h, disp_hz = int(dm.dmPelsWidth), int(dm.dmPelsHeight), int(dm.dmDisplayFrequency)
+    idx = 0
+    while True:
+        dd = DISPLAY_DEVICEW()
+        dd.cb = ctypes.sizeof(DISPLAY_DEVICEW)
+        if not ctypes.windll.user32.EnumDisplayDevicesW(None, idx, ctypes.byref(dd), 0):
+            break
+        if dd.StateFlags & 0x1:  # DISPLAY_DEVICE_ATTACHED_TO_DESKTOP
+            active_displays += 1
+        idx += 1
+except Exception:
+    pass
+if active_displays < 1:
+    active_displays = 1
+
 # Encoders
 encoders = []
 try:
@@ -108,6 +155,7 @@ try:
                 encoders.append(enc)
 except Exception:
     pass
+
 # DirectShow
 dshow = {'video': [], 'audio': []}
 try:
@@ -118,6 +166,7 @@ try:
             dshow[m.group(2)].append(m.group(1))
 except Exception:
     pass
+
 # Loopback
 lb = {}
 try:
@@ -125,7 +174,17 @@ try:
     lb = json.loads(p.stdout) if p.returncode == 0 else {}
 except Exception:
     pass
-print(json.dumps({'encoders': encoders, 'video': dshow['video'], 'audio': dshow['audio'], 'loopback': lb.get('devices', [])}, ensure_ascii=True))
+
+print(json.dumps({
+    'encoders': encoders,
+    'video': dshow['video'],
+    'audio': dshow['audio'],
+    'loopback': lb.get('devices', []),
+    'display_width': disp_w,
+    'display_height': disp_h,
+    'display_hz': disp_hz,
+    'active_displays': active_displays,
+}, ensure_ascii=True))
 "@
 
 $ProbeJson = $null
@@ -140,6 +199,7 @@ try {
 }
 
 if ($ProbeJson) {
+    Write-Host "  Primary display:  $($ProbeJson.display_width)x$($ProbeJson.display_height) @ $($ProbeJson.display_hz)Hz ($($ProbeJson.active_displays) active)"
     Write-Host "  Working encoders: $($ProbeJson.encoders -join ', ')"
     Write-Host "  Cameras:          $(if ($ProbeJson.video.Count) { $ProbeJson.video -join ', ' } else { '(none detected)' })"
     Write-Host "  Microphones:      $(if ($ProbeJson.audio.Count) { $ProbeJson.audio -join ', ' } else { '(none detected)' })"
@@ -149,16 +209,47 @@ if ($ProbeJson) {
 # Generate go2rtc.yaml only if missing or -ResetConfig specified
 if ((-not (Test-Path $ConfigPath)) -or $ResetConfig) {
     $Enc = 'libx264'
-    $EncArgs = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 25'
+    $Enc30 = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 30'
+    $Enc20 = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 20'
     if ($ProbeJson -and $ProbeJson.encoders.Count -gt 0) {
         $Enc = $ProbeJson.encoders[0]
         if ($Enc -eq 'h264_nvenc') {
-            $EncArgs = '-c:v h264_nvenc -preset p1 -tune ull -zerolatency 1 -bf 0 -g 25'
+            $Enc30 = '-c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30'
+            $Enc20 = '-c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20'
         } elseif ($Enc -eq 'h264_qsv') {
-            $EncArgs = '-c:v h264_qsv -preset veryfast -bf 0 -g 25'
+            $Enc30 = '-c:v h264_qsv -preset veryfast -bf 0 -g 30'
+            $Enc20 = '-c:v h264_qsv -preset veryfast -bf 0 -g 20'
         } elseif ($Enc -eq 'h264_amf') {
-            $EncArgs = '-c:v h264_amf -usage ultralowlatency -bf 0 -g 25'
+            $Enc30 = '-c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 30'
+            $Enc20 = '-c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 20'
         }
+    }
+
+    $DispW = if ($ProbeJson) { [int]$ProbeJson.display_width } else { 1920 }
+    $DispCnt = if ($ProbeJson) { [int]$ProbeJson.active_displays } else { 1 }
+
+    # Always use native physical display resolution for sharp desktop text; scale bitrate to match
+    $MainVf = 'format=yuv420p,setpts=PTS-STARTPTS'
+    if ($DispW -ge 3200) {
+        $ProfileName = "$Enc (native 4K)"
+        $MainBr = '-b:v 8000k -maxrate 10000k -bufsize 12000k'
+    } elseif ($DispW -ge 2200) {
+        $ProfileName = "$Enc (native 2K)"
+        $MainBr = '-b:v 5000k -maxrate 6000k -bufsize 7500k'
+    } else {
+        $ProfileName = "$Enc (native 1080p)"
+        $MainBr = '-b:v 3500k -maxrate 4200k -bufsize 5250k'
+    }
+
+    $SecondMonitorBlock = if ($DispCnt -ge 2) {
+@"
+
+  desktop2:
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f lavfi -i ddagrab=output_idx=1:framerate=30:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra -vf $MainVf $Enc30 $MainBr -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
+"@
+    } else {
+        ''
     }
 
     $CamVideo = if ($ProbeJson -and $ProbeJson.video.Count -gt 0) { $ProbeJson.video[0] } else { 'Integrated Camera' }
@@ -174,6 +265,7 @@ if ((-not (Test-Path $ConfigPath)) -or $ResetConfig) {
 
     $Yaml = @"
 # go2rtc configuration for Windows 10 remote viewing
+# Auto-profile: $ProfileName
 api:
   listen: ":1984"
   username: "admin"
@@ -191,17 +283,25 @@ log:
 
 streams:
   desktop:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f gdigrab -framerate 25 -draw_mouse 1 -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p $EncArgs -b:v 3000k -maxrate 3600k -bufsize 4500k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f lavfi -i ddagrab=output_idx=0:framerate=30:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra -vf $MainVf $Enc30 $MainBr -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
     - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
 
+  desktop_low:
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f lavfi -i ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra -vf scale=1280:-2,format=yuv420p,setpts=PTS-STARTPTS $Enc20 -b:v 1200k -maxrate 1500k -bufsize 1800k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
+
+  desktop_gdi:
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f gdigrab -framerate 20 -draw_mouse 1 -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p $Enc20 -b:v 2000k -maxrate 2400k -bufsize 3000k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
+$SecondMonitorBlock
 $MicBlock
 
   camera:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -rtbufsize 64M -i \"video=$CamVideo\" -r 25 -vf setpts=PTS-STARTPTS,format=yuv420p $EncArgs -b:v 1500k -maxrate 1800k -bufsize 2250k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -rtbufsize 64M -i \"video=$CamVideo\" -r 25 -vf setpts=PTS-STARTPTS,format=yuv420p $Enc30 -b:v 1500k -maxrate 1800k -bufsize 2250k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
 "@
     $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($ConfigPath, $Yaml + "`n", $Utf8NoBom)
-    Write-Host "Generated $ConfigPath (encoder=$Enc, camera=$CamVideo)" -ForegroundColor Green
+    Write-Host "Generated $ConfigPath (profile=$ProfileName, encoder=$Enc, camera=$CamVideo)" -ForegroundColor Green
 } else {
     Write-Host "Keeping existing $ConfigPath (use -ResetConfig to regenerate)." -ForegroundColor Green
 }
@@ -211,3 +311,4 @@ Write-Host "Setup complete! Next steps:" -ForegroundColor Green
 Write-Host "  1. Edit go2rtc.yaml to change api.password"
 Write-Host "  2. Test foreground: .\scripts\run.ps1"
 Write-Host "  3. Enable autostart (as Admin): .\scripts\install_autostart.ps1"
+Write-Host "     (Optional on home PCs: add -DisableSleep to prevent AC sleep)"

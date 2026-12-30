@@ -10,9 +10,9 @@
       --bg-glow: radial-gradient(ellipse 80% 45% at 50% -12%, rgba(56, 130, 246, 0.16), transparent 70%);
       --surface: rgba(15, 21, 33, 0.88);
       --surface-solid: #0f1521;
-      --surface-elev: rgba(23, 32, 49, 0.82);
+      --surface-elev: rgba(23, 32, 49, 0.88);
       --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.15);
       --specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
       --text: #eef2f8;
       --text-soft: #b6c2d6;
@@ -47,12 +47,7 @@
     }
 
     .hidden { display: none !important; }
-    svg.ico {
-      width: 15px;
-      height: 15px;
-      display: block;
-      flex-shrink: 0;
-    }
+    svg.ico { width: 15px; height: 15px; display: block; flex-shrink: 0; }
     svg.ico-sm { width: 13px; height: 13px; }
     svg.ico-lg { width: 28px; height: 28px; }
 
@@ -63,33 +58,34 @@
       overflow: hidden;
     }
 
-    /* Glassmorphic Studio Topbar */
+    /* Glassmorphic Topbar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px 16px;
+      gap: 10px 14px;
       padding: 10px 18px;
-      background: rgba(11, 16, 26, 0.72);
+      background: rgba(11, 16, 26, 0.74);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
       box-shadow: var(--specular);
       flex-shrink: 0;
       z-index: 50;
+      position: relative;
     }
     .topbar-left, .topbar-right {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px 10px;
+      gap: 8px 9px;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-right: 4px;
+      margin-right: 2px;
     }
     .brand-mark {
       width: 28px;
@@ -106,15 +102,26 @@
       flex-direction: column;
       line-height: 1.15;
     }
-    .brand-text strong {
-      font-size: 13.5px;
-      font-weight: 650;
-      letter-spacing: 0.01em;
+    .brand-text strong { font-size: 13.5px; font-weight: 650; }
+    .brand-text span { font-size: 10px; color: var(--muted); letter-spacing: 0.04em; }
+
+    .host-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #bfdbfe;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .brand-text span {
-      font-size: 10.5px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
+    .host-chip:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.5);
     }
 
     .pill {
@@ -129,12 +136,7 @@
       background: rgba(255, 255, 255, 0.03);
       color: var(--muted);
     }
-    .pill .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--danger);
-    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
     .pill.on {
       color: #a7f3d0;
       border-color: rgba(16, 185, 129, 0.38);
@@ -142,7 +144,6 @@
     }
     .pill.on .dot {
       background: var(--emerald);
-      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
       animation: pulse-green 2.2s infinite;
     }
 
@@ -156,37 +157,37 @@
       50% { opacity: 0.45; }
     }
 
-    .divider {
-      width: 1px;
-      height: 20px;
-      background: var(--border);
-      margin: 0 2px;
-    }
+    .divider { width: 1px; height: 20px; background: var(--border); margin: 0 1px; }
 
-    .layout-switch {
+    .layout-switch, .quality-bar {
       display: inline-flex;
-      background: rgba(0, 0, 0, 0.32);
+      background: rgba(0, 0, 0, 0.34);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
+      border-radius: 9px;
+      padding: 2px;
       gap: 2px;
     }
     .seg {
       background: transparent;
       color: var(--muted);
       border: none;
-      border-radius: 7px;
-      padding: 5px 11px;
+      border-radius: 6.5px;
+      padding: 5px 10px;
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: all 0.15s ease;
+      white-space: nowrap;
     }
     .seg:hover { color: var(--text); }
     .seg.active {
       background: linear-gradient(180deg, rgba(59, 130, 246, 0.96), rgba(37, 99, 235, 0.96));
       color: #fff;
       box-shadow: 0 2px 10px var(--primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .quality-bar .seg {
+      padding: 3px 8px;
+      font-size: 11px;
     }
 
     /* Buttons */
@@ -222,17 +223,13 @@
     }
     .btn.primary:hover:not(:disabled) {
       background: linear-gradient(180deg, #4f90fa, #2563eb);
-      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
     .btn.mic-on {
       background: var(--emerald-soft);
       border-color: var(--emerald-border);
       color: #a7f3d0;
-      box-shadow: 0 0 16px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
-    .btn.mic-on:hover:not(:disabled) {
-      background: rgba(16, 185, 129, 0.26);
-    }
+    .btn.mic-on:hover:not(:disabled) { background: rgba(16, 185, 129, 0.26); }
     .btn.danger {
       background: var(--danger-soft);
       border-color: var(--danger-border);
@@ -240,7 +237,6 @@
     }
     .btn.danger:hover:not(:disabled) {
       background: rgba(239, 68, 68, 0.85);
-      border-color: rgba(252, 165, 165, 0.4);
       color: #fff;
     }
     .btn.ghost {
@@ -248,10 +244,7 @@
       border-color: var(--border);
       color: var(--text-soft);
     }
-    .btn.ghost:hover:not(:disabled) {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.06);
-    }
+    .btn.ghost:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 
     .icon-btn {
       width: 28px;
@@ -278,6 +271,102 @@
       background: rgba(239, 68, 68, 0.1);
     }
 
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #e2e8f0;
+      font-size: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    /* Multi-host Popover */
+    .hosts-wrap { position: relative; }
+    .hosts-popover {
+      position: fixed;
+      top: 56px;
+      right: 18px;
+      width: 340px;
+      max-width: calc(100vw - 28px);
+      background: rgba(11, 16, 26, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .popover-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .host-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .host-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+    .host-item-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .host-item-info strong { font-size: 12px; color: var(--text); }
+    .host-item-info span {
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .host-item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .host-add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .host-add-form input {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #06090f;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+    .host-add-form input:focus { border-color: rgba(96, 165, 250, 0.6); }
+
     /* Dismissible Hint Banner */
     .hint-bar {
       display: flex;
@@ -295,16 +384,8 @@
       flex-shrink: 0;
       box-shadow: var(--specular);
     }
-    .hint-content {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .hint-icon {
-      color: #60a5fa;
-      flex-shrink: 0;
-    }
+    .hint-content { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .hint-icon { color: #60a5fa; flex-shrink: 0; }
     .hint-close {
       width: 24px;
       height: 24px;
@@ -317,12 +398,8 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: all 0.15s ease;
     }
-    .hint-close:hover {
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-    }
+    .hint-close:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
 
     /* Freeform Dot-Matrix Stage */
     .stage {
@@ -349,40 +426,36 @@
       box-shadow: var(--shadow-win), var(--specular);
       transition: box-shadow 0.18s ease, border-color 0.18s ease;
     }
-    .stream-card.dragging,
-    .stream-card.resizing {
+    .stream-card.dragging, .stream-card.resizing {
       border-color: rgba(96, 165, 250, 0.65);
       box-shadow: var(--shadow-active);
       user-select: none;
       transition: none;
     }
 
-    /* Layout visibility rules (no forced inset override for desktop/camera so they remain freely draggable & resizable) */
     .stage.layout-desktop #card-camera { display: none; }
     .stage.layout-camera #card-desktop { display: none; }
-
-    /* PiP: desktop fills stage as locked background, camera floats freely on top */
     .stage.layout-pip #card-desktop {
       inset: 0 !important;
       width: auto !important;
       height: auto !important;
       z-index: 1 !important;
     }
-    .stage.layout-pip #card-desktop .resize-handle { display: none; }
-    .stage.layout-pip #card-desktop .card-header { cursor: default; }
+    .stage.layout-pip #card-desktop .resize-handle,
     .stage.layout-pip #card-desktop .drag-grip { display: none; }
+    .stage.layout-pip #card-desktop .card-header { cursor: default; }
     .stage.layout-pip #card-camera {
       z-index: 20;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.12);
     }
 
-    /* Window Header */
+    /* Card Header */
     .card-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 9px 12px;
+      gap: 8px;
+      padding: 8px 12px;
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01));
       border-bottom: 1px solid var(--border);
       cursor: grab;
@@ -394,15 +467,17 @@
     .card-title {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
       min-width: 0;
     }
-    .drag-grip {
-      color: var(--muted);
-      opacity: 0.5;
-      transition: opacity 0.15s ease;
+    .card-header-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
     }
+    .drag-grip { color: var(--muted); opacity: 0.5; }
     .card-header:hover .drag-grip { opacity: 0.95; }
     .card-title-icon {
       width: 24px;
@@ -419,32 +494,11 @@
       border-color: rgba(168, 85, 247, 0.28);
       color: #d8b4fe;
     }
-    .card-title h2 {
-      margin: 0;
-      font-size: 13.5px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-    }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #475569;
-      flex-shrink: 0;
-    }
-    .status-dot.connected {
-      background: var(--emerald);
-      animation: pulse-green 2.2s infinite;
-    }
-    .status-dot.connecting {
-      background: var(--amber);
-      animation: pulse-amber 1.1s infinite;
-    }
-    .status-dot.error {
-      background: var(--danger);
-      box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
-    }
+    .card-title h2 { margin: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex-shrink: 0; }
+    .status-dot.connected { background: var(--emerald); animation: pulse-green 2.2s infinite; }
+    .status-dot.connecting { background: var(--amber); animation: pulse-amber 1.1s infinite; }
+    .status-dot.error { background: var(--danger); box-shadow: 0 0 8px rgba(239, 68, 68, 0.7); }
 
     .badge {
       font-size: 11px;
@@ -456,16 +510,9 @@
       border: 1px solid var(--border);
       white-space: nowrap;
     }
-    .badge.on {
-      color: #a7f3d0;
-      border-color: rgba(16, 185, 129, 0.42);
-      background: rgba(16, 185, 129, 0.14);
-    }
-    .badge.err {
-      color: #fecaca;
-      border-color: rgba(239, 68, 68, 0.45);
-      background: rgba(239, 68, 68, 0.14);
-    }
+    .badge.on { color: #a7f3d0; border-color: rgba(16, 185, 129, 0.42); background: rgba(16, 185, 129, 0.14); }
+    .badge.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.14); }
+    .badge.err { color: #fecaca; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.14); }
     .card-meta {
       font-size: 11px;
       color: var(--muted);
@@ -492,6 +539,7 @@
       object-fit: contain;
       display: block;
       background: #04070d;
+      cursor: pointer;
     }
     .video-overlay {
       position: absolute;
@@ -517,18 +565,8 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .overlay-icon.cam { color: #c084fc; }
-    .overlay-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
-    }
-    .overlay-sub {
-      font-size: 12px;
-      color: var(--muted);
-      max-width: 82%;
-      line-height: 1.5;
-      word-break: break-word;
-    }
+    .overlay-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .overlay-sub { font-size: 12px; color: var(--muted); max-width: 82%; line-height: 1.5; word-break: break-word; }
     .unmute-prompt {
       position: absolute;
       left: 50%;
@@ -548,7 +586,7 @@
       box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45);
     }
 
-    /* Footer Controls & Pro Audio Mixer */
+    /* Footer Controls */
     .card-footer {
       display: flex;
       align-items: center;
@@ -564,9 +602,8 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 6px;
     }
-
     .vol-group {
       display: inline-flex;
       align-items: center;
@@ -576,25 +613,13 @@
       background: rgba(255, 255, 255, 0.035);
       border: 1px solid var(--border);
     }
-    .vol-label {
-      font-size: 11px;
-      color: var(--text-soft);
-      white-space: nowrap;
-      font-weight: 500;
-    }
-    .vol-val {
-      font-size: 11px;
-      color: var(--muted);
-      width: 31px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
+    .vol-label { font-size: 11px; color: var(--text-soft); white-space: nowrap; font-weight: 500; }
+    .vol-val { font-size: 11px; color: var(--muted); width: 31px; text-align: right; font-variant-numeric: tabular-nums; }
 
-    /* Custom Range Sliders */
     .vol-slider {
       -webkit-appearance: none;
       appearance: none;
-      width: 72px;
+      width: 68px;
       height: 5px;
       border-radius: 999px;
       background: linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--val, 100%), rgba(255, 255, 255, 0.14) var(--val, 100%), rgba(255, 255, 255, 0.14) 100%);
@@ -613,23 +638,18 @@
       background: #f8fafc;
       border: 2px solid #3b82f6;
       box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
-      transition: transform 0.12s ease;
     }
-    .vol-slider.mic::-webkit-slider-thumb {
-      border-color: #10b981;
-    }
-    .vol-slider::-webkit-slider-thumb:hover { transform: scale(1.16); }
+    .vol-slider.mic::-webkit-slider-thumb { border-color: #10b981; }
     .vol-slider::-moz-range-thumb {
       width: 13px;
       height: 13px;
       border-radius: 50%;
       background: #f8fafc;
       border: 2px solid #3b82f6;
-      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
     }
     .vol-slider.mic::-moz-range-thumb { border-color: #10b981; }
 
-    /* Telemetry Pill Bar */
+    /* Telemetry Bar */
     .stats-bar {
       display: flex;
       align-items: center;
@@ -652,17 +672,10 @@
       border: 1px solid rgba(255, 255, 255, 0.05);
       font-variant-numeric: tabular-nums;
     }
-    .stat-pill b {
-      color: var(--text-soft);
-      font-weight: 600;
-    }
+    .stat-pill b { color: var(--text-soft); font-weight: 600; }
 
     /* Resize Handles */
-    .resize-handle {
-      position: absolute;
-      z-index: 8;
-      touch-action: none;
-    }
+    .resize-handle { position: absolute; z-index: 8; touch-action: none; }
     .resize-n { top: -3px; left: 12px; right: 12px; height: 7px; cursor: ns-resize; }
     .resize-s { bottom: -3px; left: 12px; right: 16px; height: 7px; cursor: ns-resize; }
     .resize-w { left: -3px; top: 12px; bottom: 12px; width: 7px; cursor: ew-resize; }
@@ -670,13 +683,7 @@
     .resize-nw { top: -3px; left: -3px; width: 13px; height: 13px; cursor: nwse-resize; }
     .resize-ne { top: -3px; right: -3px; width: 13px; height: 13px; cursor: nesw-resize; }
     .resize-sw { bottom: -3px; left: -3px; width: 13px; height: 13px; cursor: nesw-resize; }
-    .resize-se {
-      right: 0;
-      bottom: 0;
-      width: 18px;
-      height: 18px;
-      cursor: nwse-resize;
-    }
+    .resize-se { right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; }
     .resize-se::after {
       content: "";
       position: absolute;
@@ -687,36 +694,56 @@
       border-right: 2px solid rgba(148, 163, 184, 0.6);
       border-bottom: 2px solid rgba(148, 163, 184, 0.6);
       border-bottom-right-radius: 3px;
-      transition: border-color 0.15s ease;
     }
     .resize-se:hover::after { border-color: #60a5fa; }
 
-    /* Debug Drawer */
+    /* Dual-Tab Debug Drawer */
     .debug-drawer {
       position: fixed;
       right: 16px;
       bottom: 16px;
-      width: min(560px, calc(100vw - 32px));
-      max-height: 50vh;
+      width: min(640px, calc(100vw - 32px));
+      height: min(360px, 52vh);
       display: flex;
       flex-direction: column;
-      background: rgba(11, 16, 26, 0.94);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background: rgba(11, 16, 26, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--border-strong);
       border-radius: 12px;
-      padding: 12px 14px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
-      z-index: 80;
+      padding: 10px 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+      z-index: 85;
     }
     .debug-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-bottom: 8px;
-      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .debug-tabs {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .debug-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11.5px;
       font-weight: 500;
-      color: var(--text-soft);
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .debug-tab.active {
+      background: rgba(59, 130, 246, 0.85);
+      color: #fff;
     }
     .debug-actions { display: flex; gap: 6px; align-items: center; }
     .debug-pre {
@@ -730,26 +757,20 @@
       color: #cbd5e1;
       font-family: "JetBrains Mono", Consolas, ui-monospace, monospace;
       font-size: 11.5px;
-      line-height: 1.5;
+      line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .log-line { display: block; }
+    .log-err { color: #fca5a5; }
+    .log-wrn { color: #fde68a; }
+    .log-inf { color: #bae6fd; }
+    .log-ts { color: #64748b; }
 
     @media (max-width: 768px) {
       .app-shell { height: auto; min-height: 100vh; overflow: auto; }
-      .stage {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        background-image: none;
-        overflow: visible;
-      }
-      .stage .stream-card {
-        position: static !important;
-        width: 100% !important;
-        height: 360px !important;
-        inset: auto !important;
-      }
+      .stage { display: flex; flex-direction: column; gap: 12px; background-image: none; overflow: visible; }
+      .stage .stream-card { position: static !important; width: 100% !important; height: 360px !important; inset: auto !important; }
       .resize-handle, .drag-grip { display: none !important; }
       .card-header { cursor: default !important; }
     }
@@ -772,6 +793,9 @@
             <span>GO2RTC · WEBRTC STUDIO</span>
           </div>
         </div>
+        <button id="btn-host-alias" class="host-chip" title="点击修改当前主机别名（如 RTX4060 / RTX5070）">
+          <span id="host-alias-label">本机</span>
+        </button>
         <span id="pill-api" class="pill"><i class="dot"></i><span id="pill-api-text">连接中…</span></span>
       </div>
 
@@ -791,18 +815,25 @@
         </button>
         <div class="divider"></div>
         <button id="btn-connect-all" class="btn primary sm">
-          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="currentColor">
-            <polygon points="6 4 20 12 6 20 6 4" />
-          </svg>
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
           一键连接
         </button>
         <button id="btn-disconnect-all" class="btn ghost sm">
-          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <rect x="6" y="6" width="12" height="12" rx="2" />
-          </svg>
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
           全部断开
         </button>
-        <button id="btn-toggle-debug" class="icon-btn" title="查看 /api/streams 流状态">
+        <div class="hosts-wrap">
+          <button id="btn-hosts" class="btn ghost sm" title="多主机快速切换书签">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="8" rx="2" />
+              <rect x="2" y="14" width="20" height="8" rx="2" />
+              <line x1="6" y1="6" x2="6.01" y2="6" />
+              <line x1="6" y1="18" x2="6.01" y2="18" />
+            </svg>
+            主机
+          </button>
+        </div>
+        <button id="btn-toggle-debug" class="icon-btn" title="流状态与实时日志">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="4 17 10 11 4 5" />
             <line x1="12" y1="19" x2="20" y2="19" />
@@ -818,20 +849,37 @@
       </div>
     </header>
 
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Multi-host bookmarks popover -->
+    <div id="hosts-popover" class="hosts-popover hidden">
+      <div class="popover-title">
+        <span>多主机快速切换</span>
+        <button id="btn-close-hosts" class="icon-btn" title="关闭">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="host-list" class="host-list"></div>
+      <form id="host-add-form" class="host-add-form">
+        <input id="host-input-name" type="text" placeholder="别名，例如：家-RTX5070 / 家-RTX4060" required />
+        <input id="host-input-url" type="url" placeholder="地址，例如：http://100.x.x.x:1984" required />
+        <button type="submit" class="btn primary sm">保存主机书签</button>
+      </form>
+    </div>
+
     <!-- Dismissible Hint Banner -->
     <div id="hint-bar" class="hint-bar hidden">
       <div class="hint-content">
         <svg class="ico hint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="16" x2="12" y2="12" />
-          <line x1="12" y1="8" x2="12.01" y2="8" />
+          <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
         </svg>
-        <span>拖动窗口标题栏可自由移动位置，拖动边框或右下角可改变大小（自动保存布局）；麦克风可在桌面窗口独立开关，并与系统声音分开调节音量。</span>
+        <span>拖动标题栏移动窗口、拖边框/右下角改大小（自动保存）；双击画面可全屏；桌面窗口支持高清/原画4K/流畅/兼容切换，麦克风可独立开关并记忆音量。</span>
       </div>
       <button id="btn-close-hint" class="hint-close" title="关闭提示" aria-label="关闭提示">
         <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
         </svg>
       </button>
     </div>
@@ -849,16 +897,17 @@
             <span id="dot-desktop" class="status-dot"></span>
             <span class="card-title-icon">
               <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
+                <rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
               </svg>
             </span>
             <h2>桌面画面 + 音频</h2>
             <span id="badge-desktop" class="badge">未连接</span>
             <span id="badge-mic" class="badge">麦: 已关闭</span>
           </div>
-          <div class="card-meta" id="meta-desktop">桌面 0/0 · 麦 0/0</div>
+          <div class="card-header-right">
+            <div id="desktop-quality-bar" class="quality-bar" role="group" aria-label="画质与桌面源切换"></div>
+            <div class="card-meta" id="meta-desktop">桌面 0/0 · 麦 0/0</div>
+          </div>
         </div>
 
         <div class="video-wrap">
@@ -867,13 +916,11 @@
           <div id="overlay-desktop" class="video-overlay">
             <div class="overlay-icon">
               <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
+                <rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
               </svg>
             </div>
             <div class="overlay-title">桌面画面未连接</div>
-            <div class="overlay-sub">点击下方按钮按需启动桌面与系统声音，麦克风可随时独立开关</div>
+            <div class="overlay-sub">点击下方按钮按需启动桌面与系统声音，断线自动重连，双击画面全屏</div>
             <button id="btn-overlay-connect-desktop" class="btn primary sm">连接桌面</button>
           </div>
           <button id="unmute-desktop" class="unmute-prompt hidden">
@@ -901,24 +948,28 @@
             </button>
           </div>
           <div class="controls-right">
-            <div class="vol-group" title="系统声音音量">
+            <div class="vol-group" title="系统声音音量（自动记忆）">
               <button id="btn-mute-desktop" class="icon-btn" title="系统声音静音/取消静音"></button>
               <span class="vol-label">系统</span>
               <input id="vol-desktop" class="vol-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="系统声音音量" style="--val:100%" />
               <span id="vol-val-desktop" class="vol-val">100%</span>
             </div>
-            <div class="vol-group" title="麦克风音量">
+            <div class="vol-group" title="麦克风音量（自动记忆）">
               <button id="btn-mute-mic" class="icon-btn" title="麦克风静音/取消静音"></button>
               <span class="vol-label">麦</span>
               <input id="vol-mic" class="vol-slider mic" type="range" min="0" max="1" step="0.05" value="1" aria-label="麦克风音量" style="--val:100%" />
               <span id="vol-val-mic" class="vol-val">100%</span>
             </div>
-            <button id="btn-fs-desktop" class="icon-btn" title="全屏">
+            <button id="btn-shot-desktop" class="icon-btn" title="截图保存当前画面">
               <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="15 3 21 3 21 9" />
-                <polyline points="9 21 3 21 3 15" />
-                <line x1="21" y1="3" x2="14" y2="10" />
-                <line x1="3" y1="21" x2="10" y2="14" />
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </button>
+            <button id="btn-fs-desktop" class="icon-btn" title="全屏（或双击画面）">
+              <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" />
               </svg>
             </button>
           </div>
@@ -952,8 +1003,7 @@
             <span id="dot-camera" class="status-dot"></span>
             <span class="card-title-icon cam">
               <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23 7l-7 5 7 5V7z" />
-                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                <path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
               </svg>
             </span>
             <h2>摄像头画面</h2>
@@ -967,8 +1017,7 @@
           <div id="overlay-camera" class="video-overlay">
             <div class="overlay-icon cam">
               <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23 7l-7 5 7 5V7z" />
-                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                <path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
               </svg>
             </div>
             <div class="overlay-title">摄像头未连接</div>
@@ -983,12 +1032,16 @@
             <button id="btn-disconnect-camera" class="btn danger sm" disabled>断开停流</button>
           </div>
           <div class="controls-right">
-            <button id="btn-fs-camera" class="icon-btn" title="全屏">
+            <button id="btn-shot-camera" class="icon-btn" title="截图保存摄像头画面">
               <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="15 3 21 3 21 9" />
-                <polyline points="9 21 3 21 3 15" />
-                <line x1="21" y1="3" x2="14" y2="10" />
-                <line x1="3" y1="21" x2="10" y2="14" />
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </button>
+            <button id="btn-fs-camera" class="icon-btn" title="全屏（或双击画面）">
+              <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" />
               </svg>
             </button>
           </div>
@@ -1011,21 +1064,24 @@
       </section>
     </main>
 
-    <!-- Floating Stream Debug Drawer -->
+    <!-- Floating Dual-Tab Debug Drawer -->
     <section id="debug-drawer" class="debug-drawer hidden">
       <div class="debug-header">
-        <span>go2rtc 实时流状态 (/api/streams)</span>
+        <div class="debug-tabs">
+          <button id="tab-streams" class="debug-tab active" type="button">流状态 (/api/streams)</button>
+          <button id="tab-log" class="debug-tab" type="button">实时日志 (/api/log)</button>
+        </div>
         <div class="debug-actions">
-          <button id="btn-refresh-debug" class="btn ghost sm">刷新</button>
-          <button id="btn-close-debug" class="icon-btn" title="关闭">
+          <button id="btn-refresh-debug" class="btn ghost sm" type="button">刷新</button>
+          <button id="btn-close-debug" class="icon-btn" type="button" title="关闭">
             <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
         </div>
       </div>
-      <pre id="debug-json" class="debug-pre">加载中…</pre>
+      <pre id="debug-streams-pre" class="debug-pre">加载中…</pre>
+      <pre id="debug-log-pre" class="debug-pre hidden">加载中…</pre>
     </section>
   </div>
 
@@ -1034,8 +1090,22 @@
       "use strict";
       const LAYOUT_KEY = "rd_window_rects_v2";
       const HINT_KEY = "rd_hint_dismissed_v1";
+      const AUDIO_KEY = "rd_audio_prefs_v1";
+      const ALIAS_KEY = "rd_host_alias_v1";
+      const BOOKMARKS_KEY = "rd_host_bookmarks_v1";
       const MIN_W = 340;
       const MIN_H = 260;
+      const RECONNECT_DELAYS = [2, 4, 8, 12, 15];
+
+      const DESKTOP_LABELS = {
+        desktop: "高清",
+        desktop_uhd: "原画4K",
+        desktop_low: "流畅",
+        desktop_gdi: "兼容",
+        desktop2: "副屏",
+      };
+      const DESKTOP_ORDER = ["desktop", "desktop_uhd", "desktop_low", "desktop_gdi", "desktop2"];
+
       const $ = (id) => document.getElementById(id);
 
       const SVG = {
@@ -1047,11 +1117,22 @@
 
       let currentLayout = "split";
       let zCounter = 10;
+      let currentDebugTab = "streams";
+      let toastTimer = null;
+      let availableDesktopStreams = [];
       let streamCounts = {
         desktop: { p: 0, c: 0 },
         mic: { p: 0, c: 0 },
         camera: { p: 0, c: 0 },
       };
+
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+      }
 
       function setStatsPills(el, res, fps, kbps, rtt) {
         el.innerHTML =
@@ -1062,22 +1143,169 @@
       }
 
       function refreshMetaLabels() {
-        $("meta-desktop").textContent =
-          `桌面 ${streamCounts.desktop.p}/${streamCounts.desktop.c} · 麦 ${streamCounts.mic.p}/${streamCounts.mic.c}`;
-        $("meta-camera").textContent =
-          `视频 ${streamCounts.camera.p}/${streamCounts.camera.c}`;
+        const dSrc = desktopPlayer.streamName;
+        const d = streamCounts[dSrc] || { p: 0, c: 0 };
+        const m = streamCounts.mic || { p: 0, c: 0 };
+        const c = streamCounts.camera || { p: 0, c: 0 };
+        $("meta-desktop").textContent = `${DESKTOP_LABELS[dSrc] || dSrc} ${d.p}/${d.c} · 麦 ${m.p}/${m.c}`;
+        $("meta-camera").textContent = `视频 ${c.p}/${c.c}`;
+      }
+
+      /* Host alias & bookmarks */
+      function getAliasMap() {
+        try { return JSON.parse(localStorage.getItem(ALIAS_KEY) || "{}"); } catch { return {}; }
+      }
+      function saveAlias(alias) {
+        const map = getAliasMap();
+        map[location.host] = alias;
+        try { localStorage.setItem(ALIAS_KEY, JSON.stringify(map)); } catch {}
+      }
+      function applyHostAlias(name) {
+        const label = (name || "").trim() || location.hostname || "本机";
+        $("host-alias-label").textContent = label;
+        document.title = `${label} · 远程监控台`;
+      }
+      const urlName = new URLSearchParams(location.search).get("name");
+      if (urlName) {
+        saveAlias(urlName.trim());
+        applyHostAlias(urlName.trim());
+      } else {
+        applyHostAlias(getAliasMap()[location.host] || location.hostname);
+      }
+      $("btn-host-alias").addEventListener("click", () => {
+        const cur = $("host-alias-label").textContent;
+        const next = prompt("设置当前主机显示别名（例如：家-RTX5070 / 家-RTX4060 / 公司-AMD1）：", cur);
+        if (next !== null && next.trim()) {
+          saveAlias(next.trim());
+          applyHostAlias(next.trim());
+          showToast(`已更新主机别名：${next.trim()}`);
+        }
+      });
+
+      function loadBookmarks() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
+          return Array.isArray(arr) ? arr : [];
+        } catch { return []; }
+      }
+      function saveBookmarks(list) {
+        try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(list)); } catch {}
+      }
+      function renderBookmarks() {
+        const listEl = $("host-list");
+        const list = loadBookmarks();
+        listEl.innerHTML = "";
+        if (list.length === 0) {
+          const empty = document.createElement("div");
+          empty.style.cssText = "font-size:12px;color:var(--muted);padding:6px 2px;";
+          empty.textContent = "暂无书签，可将 4 台电脑的 Tailscale 地址添加到下方方便切换。";
+          listEl.appendChild(empty);
+          return;
+        }
+        list.forEach((item, idx) => {
+          const row = document.createElement("div");
+          row.className = "host-item";
+          const info = document.createElement("div");
+          info.className = "host-item-info";
+          const title = document.createElement("strong");
+          title.textContent = item.name;
+          const url = document.createElement("span");
+          url.textContent = item.url;
+          info.appendChild(title);
+          info.appendChild(url);
+
+          const actions = document.createElement("div");
+          actions.className = "host-item-actions";
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "btn primary sm";
+          openBtn.textContent = "打开";
+          openBtn.addEventListener("click", () => {
+            const target = new URL(item.url);
+            if (!target.searchParams.has("name")) target.searchParams.set("name", item.name);
+            window.open(target.toString(), "_blank", "noopener");
+          });
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "icon-btn";
+          delBtn.title = "删除";
+          delBtn.textContent = "×";
+          delBtn.addEventListener("click", () => {
+            const updated = loadBookmarks();
+            updated.splice(idx, 1);
+            saveBookmarks(updated);
+            renderBookmarks();
+          });
+          actions.appendChild(openBtn);
+          actions.appendChild(delBtn);
+
+          row.appendChild(info);
+          row.appendChild(actions);
+          listEl.appendChild(row);
+        });
+      }
+
+      $("btn-hosts").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const pop = $("hosts-popover");
+        const willShow = pop.classList.contains("hidden");
+        pop.classList.toggle("hidden", !willShow);
+        if (willShow) {
+          if (!$("host-input-url").value) $("host-input-url").value = location.origin;
+          if (!$("host-input-name").value) $("host-input-name").value = $("host-alias-label").textContent;
+          renderBookmarks();
+        }
+      });
+      $("btn-close-hosts").addEventListener("click", () => $("hosts-popover").classList.add("hidden"));
+      $("host-add-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = $("host-input-name").value.trim();
+        const url = $("host-input-url").value.trim();
+        if (!name || !url) return;
+        const list = loadBookmarks();
+        const existing = list.findIndex((x) => x.url === url);
+        if (existing >= 0) list[existing] = { name, url };
+        else list.push({ name, url });
+        saveBookmarks(list);
+        renderBookmarks();
+        $("host-input-name").value = "";
+        $("host-input-url").value = "";
+        showToast(`已保存主机：${name}`);
+      });
+      document.addEventListener("click", (e) => {
+        const pop = $("hosts-popover");
+        if (!pop.classList.contains("hidden") && !pop.contains(e.target) && !$("btn-hosts").contains(e.target)) {
+          pop.classList.add("hidden");
+        }
+      });
+
+      /* Audio preference persistence */
+      function loadAudioPrefs() {
+        try {
+          const p = JSON.parse(localStorage.getItem(AUDIO_KEY) || "{}");
+          return {
+            sysVol: typeof p.sysVol === "number" ? Math.max(0, Math.min(1, p.sysVol)) : 1,
+            sysMuted: Boolean(p.sysMuted),
+            micVol: typeof p.micVol === "number" ? Math.max(0, Math.min(1, p.micVol)) : 1,
+            micMuted: Boolean(p.micMuted),
+          };
+        } catch {
+          return { sysVol: 1, sysMuted: false, micVol: 1, micMuted: false };
+        }
+      }
+      let audioPrefs = loadAudioPrefs();
+      function saveAudioPrefs() {
+        try { localStorage.setItem(AUDIO_KEY, JSON.stringify(audioPrefs)); } catch {}
       }
 
       function updateSliderFill(sliderEl, val) {
         sliderEl.style.setProperty("--val", `${Math.round(val * 100)}%`);
       }
-
       function updateSysMuteIcon(muted) {
         const btn = $("btn-mute-desktop");
         btn.innerHTML = muted ? SVG.speakerOff : SVG.speakerOn;
         btn.classList.toggle("muted", muted);
       }
-
       function updateMicMuteIcon(muted) {
         const btn = $("btn-mute-mic");
         btn.innerHTML = muted ? SVG.micOff : SVG.micOn;
@@ -1109,48 +1337,110 @@
         $("unmute-desktop").classList.toggle("hidden", !needsClick);
       }
 
+      function captureScreenshot(videoEl, prefix) {
+        if (!videoEl.videoWidth || !videoEl.videoHeight) {
+          showToast("当前没有可截图的画面");
+          return;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = videoEl.videoWidth;
+        canvas.height = videoEl.videoHeight;
+        canvas.getContext("2d").drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        const host = ($("host-alias-label").textContent || "host").replace(/[\\/:*?"<>|\s]+/g, "_");
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `${host}-${prefix}-${stamp}.png`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+          showToast(`已保存截图：${a.download}`);
+        }, "image/png");
+      }
+
       class Go2RtcVideoPlayer {
-        constructor(name, options = { video: true, audio: false }) {
-          this.name = name;
+        constructor(id, streamName, options = { video: true, audio: false }) {
+          this.id = id;
+          this.streamName = streamName;
           this.options = options;
-          this.videoEl = $(`video-${name}`);
-          this.overlayEl = $(`overlay-${name}`);
-          this.overlayBtn = $(`btn-overlay-connect-${name}`);
-          this.dotEl = $(`dot-${name}`);
-          this.badgeEl = $(`badge-${name}`);
-          this.statsEl = $(`stats-${name}`);
-          this.connectBtn = $(`btn-connect-${name}`);
-          this.disconnectBtn = $(`btn-disconnect-${name}`);
+          this.videoEl = $(`video-${id}`);
+          this.overlayEl = $(`overlay-${id}`);
+          this.overlayBtn = $(`btn-overlay-connect-${id}`);
+          this.dotEl = $(`dot-${id}`);
+          this.badgeEl = $(`badge-${id}`);
+          this.statsEl = $(`stats-${id}`);
+          this.connectBtn = $(`btn-connect-${id}`);
+          this.disconnectBtn = $(`btn-disconnect-${id}`);
           this.pc = null;
           this.statsTimer = null;
+          this.reconnectTimer = null;
+          this.retryCount = 0;
+          this.wantConnected = false;
           this.prevBytes = 0;
           this.prevTs = 0;
           this.active = false;
           this.blockedAutoplay = false;
         }
 
+        clearReconnect() {
+          if (this.reconnectTimer) {
+            clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = null;
+          }
+        }
+
+        scheduleReconnect(reason) {
+          if (!this.wantConnected) return;
+          if (this.retryCount >= RECONNECT_DELAYS.length) {
+            this.setState("error", "重连失败", "已达到最大重试次数", `${reason}，请检查网络或点击「连接观看」重试`);
+            return;
+          }
+          const delaySec = RECONNECT_DELAYS[this.retryCount++];
+          this.setState("connecting", `重连 ${this.retryCount}/${RECONNECT_DELAYS.length}`, `连接中断，${delaySec} 秒后自动重连…`, reason);
+          this.clearReconnect();
+          this.reconnectTimer = setTimeout(() => {
+            if (this.wantConnected) this.connect(true);
+          }, delaySec * 1000);
+        }
+
         setState(kind, label, overlayTitle, overlaySub) {
           this.dotEl.className = `status-dot ${kind === "idle" ? "" : kind}`;
           this.badgeEl.textContent = label;
-          this.badgeEl.className = `badge ${kind === "connected" ? "on" : kind === "error" ? "err" : ""}`.trim();
+          const bCls = kind === "connected" ? "on" : kind === "error" ? "err" : kind === "connecting" ? "warn" : "";
+          this.badgeEl.className = `badge ${bCls}`.trim();
           const showOverlay = kind !== "connected";
           this.overlayEl.classList.toggle("hidden", !showOverlay);
           if (showOverlay && overlayTitle) {
             this.overlayEl.querySelector(".overlay-title").textContent = overlayTitle;
             this.overlayEl.querySelector(".overlay-sub").textContent = overlaySub || "";
           }
-          if (this.overlayBtn) {
-            this.overlayBtn.classList.toggle("hidden", kind === "connecting");
-          }
-          this.disconnectBtn.disabled = kind === "idle";
+          if (this.overlayBtn) this.overlayBtn.classList.toggle("hidden", kind === "connecting");
+          this.disconnectBtn.disabled = kind === "idle" && !this.wantConnected;
         }
 
-        async connect() {
-          this.disconnect(true);
+        async switchStream(newName) {
+          if (this.streamName === newName) return;
+          this.streamName = newName;
+          refreshMetaLabels();
+          if (this.wantConnected || this.active) {
+            showToast(`正在切换至「${DESKTOP_LABELS[newName] || newName}」…`);
+            await this.connect(false);
+          }
+        }
+
+        async connect(isRetry = false) {
+          this.clearReconnect();
+          if (!isRetry) this.retryCount = 0;
+          this.wantConnected = true;
+          this._closePc();
           this.active = true;
           this.blockedAutoplay = false;
           this.connectBtn.disabled = true;
-          this.setState("connecting", "连接中", "正在唤醒 go2rtc 推流…", "首次启动 FFmpeg 通常需要 1~3 秒");
+          const srcLabel = this.id === "desktop" ? `（${DESKTOP_LABELS[this.streamName] || this.streamName}）` : "";
+          this.setState("connecting", "连接中", `正在唤醒 go2rtc 推流${srcLabel}…`, "首次启动 FFmpeg 通常需要 1~3 秒");
 
           const pc = new RTCPeerConnection({ iceServers: [] });
           this.pc = pc;
@@ -1171,9 +1461,11 @@
             if (this.pc !== pc) return;
             const st = pc.connectionState;
             if (st === "connected") {
+              this.retryCount = 0;
+              this.clearReconnect();
               this.setState("connected", "已连接");
             } else if (st === "failed" || st === "disconnected") {
-              this.setState("error", "已中断", "WebRTC 连接中断", `状态: ${st}，可点击「连接观看」重试`);
+              this.scheduleReconnect(`WebRTC 状态: ${st}`);
             }
           };
 
@@ -1182,7 +1474,7 @@
             await pc.setLocalDescription(offer);
             await waitIceGathering(pc, 800);
 
-            const resp = await fetch(`/api/webrtc?src=${encodeURIComponent(this.name)}`, {
+            const resp = await fetch(`/api/webrtc?src=${encodeURIComponent(this.streamName)}`, {
               method: "POST",
               headers: { "Content-Type": "application/sdp" },
               body: pc.localDescription.sdp,
@@ -1193,11 +1485,18 @@
             }
 
             const answerSdp = await resp.text();
+            if (this.pc !== pc) return;
             await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
             this.startStats();
           } catch (err) {
-            this.disconnect(true);
-            this.setState("error", "失败", "连接失败", err.message || String(err));
+            if (this.pc !== pc) return;
+            this._closePc();
+            if (this.wantConnected && isRetry) {
+              this.scheduleReconnect(err.message || String(err));
+            } else {
+              this.wantConnected = false;
+              this.setState("error", "失败", "连接失败", err.message || String(err));
+            }
           } finally {
             this.connectBtn.disabled = false;
           }
@@ -1215,7 +1514,7 @@
             }
             this.videoEl.play().catch(() => {});
           }
-          if (this.name === "desktop") syncAutoplayPrompt();
+          if (this.id === "desktop") syncAutoplayPrompt();
         }
 
         startStats() {
@@ -1260,7 +1559,7 @@
           setStatsPills(this.statsEl, "--", "--", "--", "--");
         }
 
-        disconnect(keepOverlay = false) {
+        _closePc() {
           this.active = false;
           this.blockedAutoplay = false;
           this.stopStats();
@@ -1270,14 +1569,21 @@
             try { old.close(); } catch {}
           }
           this.videoEl.srcObject = null;
+          if (this.id === "desktop") syncAutoplayPrompt();
+        }
+
+        disconnect(keepOverlay = false) {
+          this.wantConnected = false;
+          this.retryCount = 0;
+          this.clearReconnect();
+          this._closePc();
           if (!keepOverlay) {
-            const t = this.name === "desktop" ? "桌面画面未连接" : "摄像头未连接";
-            const s = this.name === "desktop"
-              ? "点击下方按钮按需启动桌面与系统声音，麦克风可随时独立开关"
+            const t = this.id === "desktop" ? "桌面画面未连接" : "摄像头未连接";
+            const s = this.id === "desktop"
+              ? "点击下方按钮按需启动桌面与系统声音，断线自动重连，双击画面全屏"
               : "纯视频独立窗口；断开后自动停止推流并熄灭指示灯";
             this.setState("idle", "未连接", t, s);
           }
-          if (this.name === "desktop") syncAutoplayPrompt();
         }
       }
 
@@ -1289,26 +1595,52 @@
           this.toggleBtn = $("btn-toggle-mic");
           this.labelEl = $("mic-btn-label");
           this.pc = null;
+          this.reconnectTimer = null;
+          this.retryCount = 0;
+          this.wantConnected = false;
           this.active = false;
           this.blockedAutoplay = false;
+        }
+
+        clearReconnect() {
+          if (this.reconnectTimer) {
+            clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = null;
+          }
+        }
+
+        scheduleReconnect() {
+          if (!this.wantConnected) return;
+          if (this.retryCount >= RECONNECT_DELAYS.length) {
+            this.setBadge("麦: 重连失败", "err");
+            return;
+          }
+          const delaySec = RECONNECT_DELAYS[this.retryCount++];
+          this.setBadge(`麦: ${delaySec}s后重连`, "warn");
+          this.clearReconnect();
+          this.reconnectTimer = setTimeout(() => {
+            if (this.wantConnected) this.connect(true);
+          }, delaySec * 1000);
         }
 
         setBadge(text, cls = "") {
           this.badgeEl.textContent = text;
           this.badgeEl.className = `badge ${cls}`.trim();
         }
-
         setButton(on) {
           this.toggleBtn.className = on ? "btn mic-on sm" : "btn ghost sm";
           this.labelEl.textContent = on ? "关闭麦克风" : "开启麦克风";
         }
 
-        async connect() {
-          this.disconnect();
+        async connect(isRetry = false) {
+          this.clearReconnect();
+          if (!isRetry) this.retryCount = 0;
+          this.wantConnected = true;
+          this._closePc();
           this.active = true;
           this.blockedAutoplay = false;
           this.toggleBtn.disabled = true;
-          this.setBadge("麦: 连接中");
+          this.setBadge("麦: 连接中", "warn");
 
           const pc = new RTCPeerConnection({ iceServers: [] });
           this.pc = pc;
@@ -1328,10 +1660,12 @@
             if (this.pc !== pc) return;
             const st = pc.connectionState;
             if (st === "connected") {
+              this.retryCount = 0;
+              this.clearReconnect();
               this.setBadge("麦: 已开启", "on");
               this.setButton(true);
             } else if (st === "failed" || st === "disconnected") {
-              this.setBadge("麦: 已中断", "err");
+              this.scheduleReconnect();
             }
           };
 
@@ -1351,12 +1685,20 @@
             }
 
             const answerSdp = await resp.text();
+            if (this.pc !== pc) return;
             await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
             this.setButton(true);
           } catch (err) {
-            this.disconnect();
-            this.setBadge("麦: 连接失败", "err");
-            this.badgeEl.title = err.message || String(err);
+            if (this.pc !== pc) return;
+            this._closePc();
+            if (this.wantConnected && isRetry) {
+              this.scheduleReconnect();
+            } else {
+              this.wantConnected = false;
+              this.setBadge("麦: 连接失败", "err");
+              this.badgeEl.title = err.message || String(err);
+              this.setButton(false);
+            }
           } finally {
             this.toggleBtn.disabled = false;
           }
@@ -1372,7 +1714,7 @@
           syncAutoplayPrompt();
         }
 
-        disconnect() {
+        _closePc() {
           this.active = false;
           this.blockedAutoplay = false;
           if (this.pc) {
@@ -1381,22 +1723,55 @@
             try { old.close(); } catch {}
           }
           this.audioEl.srcObject = null;
-          this.setBadge("麦: 已关闭");
-          this.setButton(false);
           syncAutoplayPrompt();
         }
 
+        disconnect() {
+          this.wantConnected = false;
+          this.retryCount = 0;
+          this.clearReconnect();
+          this._closePc();
+          this.setBadge("麦: 已关闭");
+          this.setButton(false);
+        }
+
         toggle() {
-          if (this.active) this.disconnect();
-          else this.connect();
+          if (this.wantConnected || this.active) this.disconnect();
+          else this.connect(false);
         }
       }
 
-      const desktopPlayer = new Go2RtcVideoPlayer("desktop", { video: true, audio: true });
+      const desktopPlayer = new Go2RtcVideoPlayer("desktop", "desktop", { video: true, audio: true });
       const micPlayer = new Go2RtcAudioPlayer("mic");
-      const cameraPlayer = new Go2RtcVideoPlayer("camera", { video: true, audio: false });
+      const cameraPlayer = new Go2RtcVideoPlayer("camera", "camera", { video: true, audio: false });
 
-      /* Hint Banner (shown on first open, dismissible & toggleable) */
+      function renderQualityBar(streamNames) {
+        const list = DESKTOP_ORDER.filter((n) => streamNames.includes(n));
+        if (list.join(",") === availableDesktopStreams.join(",")) return;
+        availableDesktopStreams = list;
+        const bar = $("desktop-quality-bar");
+        bar.innerHTML = "";
+        if (list.length <= 1) {
+          bar.classList.add("hidden");
+          return;
+        }
+        bar.classList.remove("hidden");
+        list.forEach((name) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `seg ${desktopPlayer.streamName === name ? "active" : ""}`;
+          btn.textContent = DESKTOP_LABELS[name] || name;
+          btn.dataset.src = name;
+          btn.title = `切换到流: ${name}`;
+          btn.addEventListener("click", () => {
+            bar.querySelectorAll(".seg").forEach((b) => b.classList.toggle("active", b.dataset.src === name));
+            desktopPlayer.switchStream(name);
+          });
+          bar.appendChild(btn);
+        });
+      }
+
+      /* Hint Banner */
       const hintBar = $("hint-bar");
       function isHintDismissed() {
         try { return localStorage.getItem(HINT_KEY) === "1"; } catch { return false; }
@@ -1404,14 +1779,13 @@
       function setHintDismissed(dismissed) {
         hintBar.classList.toggle("hidden", dismissed);
         try { localStorage.setItem(HINT_KEY, dismissed ? "1" : "0"); } catch {}
-        // Refit uncustomized single-window mode when available stage height changes.
         requestAnimationFrame(() => refitIfDefault());
       }
       hintBar.classList.toggle("hidden", isHintDismissed());
       $("btn-close-hint").addEventListener("click", () => setHintDismissed(true));
-      $("btn-show-hint").addEventListener("click", () => setHintDismissed(hintBar.classList.contains("hidden") ? false : true));
+      $("btn-show-hint").addEventListener("click", () => setHintDismissed(!hintBar.classList.contains("hidden")));
 
-      /* Freeform Window Drag & Resize (all modes except PiP desktop background) */
+      /* Freeform Window Drag & Resize */
       const stageEl = $("stage");
       const cardDesktop = $("card-desktop");
       const cardCamera = $("card-camera");
@@ -1429,12 +1803,8 @@
             desktop: { left: 0, top: 0, width: dW, height: h },
             camera: { left: dW + gap, top: 0, width: cW, height: h },
           },
-          desktop: {
-            desktop: { left: 0, top: 0, width: w, height: h },
-          },
-          camera: {
-            camera: { left: 0, top: 0, width: w, height: h },
-          },
+          desktop: { desktop: { left: 0, top: 0, width: w, height: h } },
+          camera: { camera: { left: 0, top: 0, width: w, height: h } },
           pip: {
             camera: {
               left: Math.max(0, w - pipW - 16),
@@ -1448,19 +1818,13 @@
 
       function loadSavedRects() {
         try {
-          const raw = localStorage.getItem(LAYOUT_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object") return parsed;
-          }
-        } catch {}
-        return {};
+          const parsed = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}");
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch { return {}; }
       }
-
       function saveRects(rects) {
         try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(rects)); } catch {}
       }
-
       let savedRects = loadSavedRects();
 
       function clearInlineRect(el) {
@@ -1469,7 +1833,6 @@
         el.style.width = "";
         el.style.height = "";
       }
-
       function applyRect(el, r) {
         if (!r) return;
         el.style.left = `${Math.round(r.left)}px`;
@@ -1477,7 +1840,6 @@
         el.style.width = `${Math.round(Math.max(MIN_W, r.width))}px`;
         el.style.height = `${Math.round(Math.max(MIN_H, r.height))}px`;
       }
-
       function readRect(el) {
         return {
           left: parseFloat(el.style.left) || 0,
@@ -1486,57 +1848,40 @@
           height: el.offsetHeight,
         };
       }
-
       function applyLayoutRects(layout, forceReset = false) {
         if (window.innerWidth <= 768) return;
         const defaults = getDefaultRects();
         if (layout === "split") {
-          const dRect = (!forceReset && savedRects.split?.desktop) || defaults.split.desktop;
-          const cRect = (!forceReset && savedRects.split?.camera) || defaults.split.camera;
-          applyRect(cardDesktop, dRect);
-          applyRect(cardCamera, cRect);
+          applyRect(cardDesktop, (!forceReset && savedRects.split?.desktop) || defaults.split.desktop);
+          applyRect(cardCamera, (!forceReset && savedRects.split?.camera) || defaults.split.camera);
           cardDesktop.style.zIndex = String(++zCounter);
           cardCamera.style.zIndex = String(++zCounter);
         } else if (layout === "desktop") {
-          const dRect = (!forceReset && savedRects.desktop?.desktop) || defaults.desktop.desktop;
-          applyRect(cardDesktop, dRect);
+          applyRect(cardDesktop, (!forceReset && savedRects.desktop?.desktop) || defaults.desktop.desktop);
           cardDesktop.style.zIndex = String(++zCounter);
         } else if (layout === "camera") {
-          const cRect = (!forceReset && savedRects.camera?.camera) || defaults.camera.camera;
-          applyRect(cardCamera, cRect);
+          applyRect(cardCamera, (!forceReset && savedRects.camera?.camera) || defaults.camera.camera);
           cardCamera.style.zIndex = String(++zCounter);
         } else if (layout === "pip") {
           clearInlineRect(cardDesktop);
-          const pRect = (!forceReset && savedRects.pip?.camera) || defaults.pip.camera;
-          applyRect(cardCamera, pRect);
+          applyRect(cardCamera, (!forceReset && savedRects.pip?.camera) || defaults.pip.camera);
           cardCamera.style.zIndex = "30";
         }
       }
-
       function refitIfDefault() {
         if (window.innerWidth <= 768) return;
-        if (currentLayout === "desktop" && !savedRects.desktop?.desktop) {
-          applyLayoutRects("desktop", true);
-        } else if (currentLayout === "camera" && !savedRects.camera?.camera) {
-          applyLayoutRects("camera", true);
-        } else if (currentLayout === "split" && !savedRects.split?.desktop && !savedRects.split?.camera) {
-          applyLayoutRects("split", true);
-        }
+        if (currentLayout === "desktop" && !savedRects.desktop?.desktop) applyLayoutRects("desktop", true);
+        else if (currentLayout === "camera" && !savedRects.camera?.camera) applyLayoutRects("camera", true);
+        else if (currentLayout === "split" && !savedRects.split?.desktop && !savedRects.split?.camera) applyLayoutRects("split", true);
       }
-
       function persistCurrentCardRect(winName, el) {
-        const rect = readRect(el);
         savedRects[currentLayout] = savedRects[currentLayout] || {};
-        savedRects[currentLayout][winName] = rect;
+        savedRects[currentLayout][winName] = readRect(el);
         saveRects(savedRects);
       }
-
       function bringToFront(el) {
-        if (currentLayout !== "pip" || el === cardCamera) {
-          el.style.zIndex = String(++zCounter);
-        }
+        if (currentLayout !== "pip" || el === cardCamera) el.style.zIndex = String(++zCounter);
       }
-
       function canManipulate(winName) {
         if (window.innerWidth <= 768) return false;
         if (currentLayout === "split") return true;
@@ -1549,31 +1894,24 @@
       function setupWindowInteractions(cardEl) {
         const winName = cardEl.dataset.win;
         const header = cardEl.querySelector(".card-header");
-
         cardEl.addEventListener("pointerdown", () => bringToFront(cardEl));
 
         header.addEventListener("pointerdown", (e) => {
           if (e.button !== 0 || !canManipulate(winName)) return;
+          if (e.target.closest("button")) return;
           e.preventDefault();
           bringToFront(cardEl);
           header.setPointerCapture(e.pointerId);
           cardEl.classList.add("dragging");
-
-          const startX = e.clientX;
-          const startY = e.clientY;
+          const startX = e.clientX, startY = e.clientY;
           const origLeft = parseFloat(cardEl.style.left) || 0;
           const origTop = parseFloat(cardEl.style.top) || 0;
 
           const onMove = (ev) => {
-            const dx = ev.clientX - startX;
-            const dy = ev.clientY - startY;
             const maxLeft = Math.max(0, stageEl.scrollWidth - 80);
-            const newLeft = Math.max(0, Math.min(origLeft + dx, maxLeft));
-            const newTop = Math.max(0, origTop + dy);
-            cardEl.style.left = `${Math.round(newLeft)}px`;
-            cardEl.style.top = `${Math.round(newTop)}px`;
+            cardEl.style.left = `${Math.round(Math.max(0, Math.min(origLeft + ev.clientX - startX, maxLeft)))}px`;
+            cardEl.style.top = `${Math.round(Math.max(0, origTop + ev.clientY - startY))}px`;
           };
-
           const onUp = (ev) => {
             header.releasePointerCapture(ev.pointerId);
             header.removeEventListener("pointermove", onMove);
@@ -1582,7 +1920,6 @@
             cardEl.classList.remove("dragging");
             persistCurrentCardRect(winName, cardEl);
           };
-
           header.addEventListener("pointermove", onMove);
           header.addEventListener("pointerup", onUp);
           header.addEventListener("pointercancel", onUp);
@@ -1597,56 +1934,30 @@
             bringToFront(cardEl);
             handle.setPointerCapture(e.pointerId);
             cardEl.classList.add("resizing");
-
-            const startX = e.clientX;
-            const startY = e.clientY;
+            const startX = e.clientX, startY = e.clientY;
             const origLeft = parseFloat(cardEl.style.left) || 0;
             const origTop = parseFloat(cardEl.style.top) || 0;
-            const origW = cardEl.offsetWidth;
-            const origH = cardEl.offsetHeight;
+            const origW = cardEl.offsetWidth, origH = cardEl.offsetHeight;
 
             const onMove = (ev) => {
-              const dx = ev.clientX - startX;
-              const dy = ev.clientY - startY;
-              let newLeft = origLeft;
-              let newTop = origTop;
-              let newW = origW;
-              let newH = origH;
-
+              const dx = ev.clientX - startX, dy = ev.clientY - startY;
+              let newLeft = origLeft, newTop = origTop, newW = origW, newH = origH;
               if (dir.includes("e")) newW = Math.max(MIN_W, origW + dx);
               if (dir.includes("s")) newH = Math.max(MIN_H, origH + dy);
               if (dir.includes("w")) {
-                const candidateW = origW - dx;
-                if (candidateW >= MIN_W) {
-                  newW = candidateW;
-                  newLeft = origLeft + dx;
-                } else {
-                  newW = MIN_W;
-                  newLeft = origLeft + (origW - MIN_W);
-                }
-                if (newLeft < 0) {
-                  newW += newLeft;
-                  newLeft = 0;
-                }
+                const cw = origW - dx;
+                if (cw >= MIN_W) { newW = cw; newLeft = origLeft + dx; }
+                else { newW = MIN_W; newLeft = origLeft + (origW - MIN_W); }
+                if (newLeft < 0) { newW += newLeft; newLeft = 0; }
               }
               if (dir.includes("n")) {
-                const candidateH = origH - dy;
-                if (candidateH >= MIN_H) {
-                  newH = candidateH;
-                  newTop = origTop + dy;
-                } else {
-                  newH = MIN_H;
-                  newTop = origTop + (origH - MIN_H);
-                }
-                if (newTop < 0) {
-                  newH += newTop;
-                  newTop = 0;
-                }
+                const ch = origH - dy;
+                if (ch >= MIN_H) { newH = ch; newTop = origTop + dy; }
+                else { newH = MIN_H; newTop = origTop + (origH - MIN_H); }
+                if (newTop < 0) { newH += newTop; newTop = 0; }
               }
-
               applyRect(cardEl, { left: newLeft, top: newTop, width: newW, height: newH });
             };
-
             const onUp = (ev) => {
               handle.releasePointerCapture(ev.pointerId);
               handle.removeEventListener("pointermove", onMove);
@@ -1655,7 +1966,6 @@
               cardEl.classList.remove("resizing");
               persistCurrentCardRect(winName, cardEl);
             };
-
             handle.addEventListener("pointermove", onMove);
             handle.addEventListener("pointerup", onUp);
             handle.addEventListener("pointercancel", onUp);
@@ -1667,7 +1977,7 @@
       setupWindowInteractions(cardCamera);
       window.addEventListener("resize", refitIfDefault);
 
-      /* API status polling */
+      /* Polling: /api/streams and optional /api/log */
       async function pollApi() {
         try {
           const resp = await fetch("/api/streams", { cache: "no-store" });
@@ -1675,7 +1985,11 @@
           const data = await resp.json();
           $("pill-api").className = "pill on";
           $("pill-api-text").textContent = "go2rtc 在线";
-          ["desktop", "mic", "camera"].forEach((name) => {
+
+          const streamNames = Object.keys(data);
+          renderQualityBar(streamNames);
+
+          streamNames.forEach((name) => {
             const info = data[name];
             streamCounts[name] = {
               p: info && Array.isArray(info.producers) ? info.producers.length : 0,
@@ -1683,19 +1997,69 @@
             };
           });
           refreshMetaLabels();
-          if (!$("debug-drawer").classList.contains("hidden")) {
-            $("debug-json").textContent = JSON.stringify(data, null, 2);
+
+          if (!$("debug-drawer").classList.contains("hidden") && currentDebugTab === "streams") {
+            $("debug-streams-pre").textContent = JSON.stringify(data, null, 2);
           }
         } catch (err) {
           $("pill-api").className = "pill";
           $("pill-api-text").textContent = "go2rtc 离线";
-          if (!$("debug-drawer").classList.contains("hidden")) {
-            $("debug-json").textContent = `获取失败: ${err.message}`;
+          if (!$("debug-drawer").classList.contains("hidden") && currentDebugTab === "streams") {
+            $("debug-streams-pre").textContent = `获取失败: ${err.message}`;
           }
         }
       }
 
-      /* Topbar Controls */
+      function formatLogLine(rawLine) {
+        const span = document.createElement("span");
+        span.className = "log-line";
+        try {
+          const obj = JSON.parse(rawLine);
+          const lvl = String(obj.level || "info").toLowerCase();
+          const t = obj.time ? new Date(obj.time).toTimeString().slice(0, 8) : "";
+          const msg = obj.message || "";
+          const extra = Object.entries(obj)
+            .filter(([k]) => !["level", "time", "message"].includes(k))
+            .map(([k, v]) => `${k}=${v}`)
+            .join(" ");
+          const tsSpan = document.createElement("span");
+          tsSpan.className = "log-ts";
+          tsSpan.textContent = `${t} `;
+          const bodySpan = document.createElement("span");
+          bodySpan.className = lvl.startsWith("err") ? "log-err" : lvl.startsWith("war") ? "log-wrn" : "log-inf";
+          bodySpan.textContent = `[${lvl.toUpperCase().slice(0, 3)}] ${msg}${extra ? " " + extra : ""}`;
+          span.appendChild(tsSpan);
+          span.appendChild(bodySpan);
+        } catch {
+          span.textContent = rawLine;
+        }
+        return span;
+      }
+
+      async function pollLogs() {
+        const pre = $("debug-log-pre");
+        try {
+          const resp = await fetch("/api/log", { cache: "no-store" });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const text = await resp.text();
+          const lines = text.trim().split(/\r?\n/).filter(Boolean).slice(-200);
+          pre.innerHTML = "";
+          lines.forEach((ln) => {
+            pre.appendChild(formatLogLine(ln));
+            pre.appendChild(document.createTextNode("\n"));
+          });
+          pre.scrollTop = pre.scrollHeight;
+        } catch (err) {
+          pre.textContent = `日志获取失败: ${err.message}`;
+        }
+      }
+
+      function refreshDebugPanel() {
+        if (currentDebugTab === "streams") pollApi();
+        else pollLogs();
+      }
+
+      /* Topbar controls */
       document.querySelectorAll(".layout-switch .seg").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll(".layout-switch .seg").forEach((b) => b.classList.remove("active"));
@@ -1710,11 +2074,11 @@
         delete savedRects[currentLayout];
         saveRects(savedRects);
         applyLayoutRects(currentLayout, true);
+        showToast("已恢复当前模式默认窗口布局");
       });
-
       $("btn-connect-all").addEventListener("click", () => {
-        desktopPlayer.connect();
-        cameraPlayer.connect();
+        desktopPlayer.connect(false);
+        cameraPlayer.connect(false);
       });
       $("btn-disconnect-all").addEventListener("click", () => {
         desktopPlayer.disconnect(false);
@@ -1722,22 +2086,49 @@
         cameraPlayer.disconnect(false);
       });
 
+      /* Debug drawer tabs */
       $("btn-toggle-debug").addEventListener("click", () => {
         $("debug-drawer").classList.toggle("hidden");
-        if (!$("debug-drawer").classList.contains("hidden")) pollApi();
+        if (!$("debug-drawer").classList.contains("hidden")) refreshDebugPanel();
       });
       $("btn-close-debug").addEventListener("click", () => $("debug-drawer").classList.add("hidden"));
-      $("btn-refresh-debug").addEventListener("click", pollApi);
+      $("btn-refresh-debug").addEventListener("click", refreshDebugPanel);
+      $("tab-streams").addEventListener("click", () => {
+        currentDebugTab = "streams";
+        $("tab-streams").classList.add("active");
+        $("tab-log").classList.remove("active");
+        $("debug-streams-pre").classList.remove("hidden");
+        $("debug-log-pre").classList.add("hidden");
+        pollApi();
+      });
+      $("tab-log").addEventListener("click", () => {
+        currentDebugTab = "log";
+        $("tab-log").classList.add("active");
+        $("tab-streams").classList.remove("active");
+        $("debug-log-pre").classList.remove("hidden");
+        $("debug-streams-pre").classList.add("hidden");
+        pollLogs();
+      });
 
       /* Desktop & System Audio Controls */
-      $("btn-connect-desktop").addEventListener("click", () => desktopPlayer.connect());
-      $("btn-overlay-connect-desktop").addEventListener("click", () => desktopPlayer.connect());
+      $("btn-connect-desktop").addEventListener("click", () => desktopPlayer.connect(false));
+      $("btn-overlay-connect-desktop").addEventListener("click", () => desktopPlayer.connect(false));
       $("btn-disconnect-desktop").addEventListener("click", () => desktopPlayer.disconnect(false));
+      $("btn-shot-desktop").addEventListener("click", () => captureScreenshot($("video-desktop"), "desktop"));
 
       const sysVideo = $("video-desktop");
       const sysSlider = $("vol-desktop");
+      sysVideo.volume = audioPrefs.sysVol;
+      sysVideo.muted = audioPrefs.sysMuted;
+      sysSlider.value = String(audioPrefs.sysVol);
+      $("vol-val-desktop").textContent = `${Math.round(audioPrefs.sysVol * 100)}%`;
+      updateSliderFill(sysSlider, audioPrefs.sysVol);
+      updateSysMuteIcon(audioPrefs.sysMuted);
+
       $("btn-mute-desktop").addEventListener("click", () => {
         sysVideo.muted = !sysVideo.muted;
+        audioPrefs.sysMuted = sysVideo.muted;
+        saveAudioPrefs();
         updateSysMuteIcon(sysVideo.muted);
         if (!sysVideo.muted) desktopPlayer.blockedAutoplay = false;
         syncAutoplayPrompt();
@@ -1746,17 +2137,29 @@
         const val = parseFloat(e.target.value);
         sysVideo.volume = val;
         sysVideo.muted = val === 0;
+        audioPrefs.sysVol = val;
+        audioPrefs.sysMuted = sysVideo.muted;
+        saveAudioPrefs();
         $("vol-val-desktop").textContent = `${Math.round(val * 100)}%`;
         updateSliderFill(sysSlider, val);
         updateSysMuteIcon(sysVideo.muted);
       });
 
-      /* Microphone Independent Controls */
+      /* Microphone Controls */
       const micAudio = $("audio-mic");
       const micSlider = $("vol-mic");
+      micAudio.volume = audioPrefs.micVol;
+      micAudio.muted = audioPrefs.micMuted;
+      micSlider.value = String(audioPrefs.micVol);
+      $("vol-val-mic").textContent = `${Math.round(audioPrefs.micVol * 100)}%`;
+      updateSliderFill(micSlider, audioPrefs.micVol);
+      updateMicMuteIcon(audioPrefs.micMuted);
+
       $("btn-toggle-mic").addEventListener("click", () => micPlayer.toggle());
       $("btn-mute-mic").addEventListener("click", () => {
         micAudio.muted = !micAudio.muted;
+        audioPrefs.micMuted = micAudio.muted;
+        saveAudioPrefs();
         updateMicMuteIcon(micAudio.muted);
         if (!micAudio.muted) micPlayer.blockedAutoplay = false;
         syncAutoplayPrompt();
@@ -1765,40 +2168,49 @@
         const val = parseFloat(e.target.value);
         micAudio.volume = val;
         micAudio.muted = val === 0;
+        audioPrefs.micVol = val;
+        audioPrefs.micMuted = micAudio.muted;
+        saveAudioPrefs();
         $("vol-val-mic").textContent = `${Math.round(val * 100)}%`;
         updateSliderFill(micSlider, val);
         updateMicMuteIcon(micAudio.muted);
       });
 
-      /* Unified Autoplay Unlock Button */
+      /* Autoplay unlock */
       $("unmute-desktop").addEventListener("click", () => {
         if (desktopPlayer.active) {
           sysVideo.muted = false;
+          audioPrefs.sysMuted = false;
           sysVideo.play().catch(() => {});
           updateSysMuteIcon(false);
           desktopPlayer.blockedAutoplay = false;
         }
         if (micPlayer.active) {
           micAudio.muted = false;
+          audioPrefs.micMuted = false;
           micAudio.play().catch(() => {});
           updateMicMuteIcon(false);
           micPlayer.blockedAutoplay = false;
         }
+        saveAudioPrefs();
         syncAutoplayPrompt();
       });
 
-      /* Camera Controls (video-only) */
-      $("btn-connect-camera").addEventListener("click", () => cameraPlayer.connect());
-      $("btn-overlay-connect-camera").addEventListener("click", () => cameraPlayer.connect());
+      /* Camera Controls */
+      $("btn-connect-camera").addEventListener("click", () => cameraPlayer.connect(false));
+      $("btn-overlay-connect-camera").addEventListener("click", () => cameraPlayer.connect(false));
       $("btn-disconnect-camera").addEventListener("click", () => cameraPlayer.disconnect(false));
+      $("btn-shot-camera").addEventListener("click", () => captureScreenshot($("video-camera"), "camera"));
 
-      /* Fullscreen */
+      /* Fullscreen button + double-click video fullscreen */
       ["desktop", "camera"].forEach((name) => {
-        $(`btn-fs-${name}`).addEventListener("click", () => {
-          const wrap = $(`card-${name}`).querySelector(".video-wrap");
+        const wrap = $(`card-${name}`).querySelector(".video-wrap");
+        const toggleFs = () => {
           if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
           else wrap.requestFullscreen().catch(() => {});
-        });
+        };
+        $(`btn-fs-${name}`).addEventListener("click", toggleFs);
+        $(`video-${name}`).addEventListener("dblclick", toggleFs);
       });
 
       window.addEventListener("beforeunload", () => {
@@ -1807,14 +2219,15 @@
         cameraPlayer.disconnect(true);
       });
 
-      /* Initialize */
-      updateSysMuteIcon(false);
-      updateMicMuteIcon(false);
-      updateSliderFill(sysSlider, 1);
-      updateSliderFill(micSlider, 1);
+      /* Init */
       applyLayoutRects(currentLayout, false);
       pollApi();
-      setInterval(pollApi, 4000);
+      setInterval(() => {
+        pollApi();
+        if (!$("debug-drawer").classList.contains("hidden") && currentDebugTab === "log") {
+          pollLogs();
+        }
+      }, 4000);
     })();
   </script>
 </body>

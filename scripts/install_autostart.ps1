@@ -1,3 +1,7 @@
+param(
+    [switch]$DisableSleep
+)
+
 $ErrorActionPreference = 'Stop'
 
 # Check Administrator privileges
@@ -63,8 +67,18 @@ foreach ($r in $Rules) {
     New-NetFirewallRule -DisplayName $r.Name -Direction Inbound -Action Allow -Protocol $r.Protocol -LocalPort $r.Port -Profile Any | Out-Null
 }
 
+if ($DisableSleep) {
+    Write-Host "Disabling AC sleep/hibernate for unattended remote access..." -ForegroundColor Cyan
+    & powercfg /change standby-timeout-ac 0
+    & powercfg /change hibernate-timeout-ac 0
+}
+
 Write-Host ""
 Write-Host "Autostart installation complete!" -ForegroundColor Green
 Write-Host "  - Scheduled Task: $TaskName (hidden at user logon)"
 Write-Host "  - Web Console:    http://127.0.0.1:1984 (or via Tailscale/ZeroTier IP)"
 Write-Host "  - Firewall rules: TCP 1984, UDP/TCP 8555"
+if (-not $DisableSleep) {
+    Write-Host "  - Tip (home PCs): re-run with -DisableSleep (or run 'powercfg /change standby-timeout-ac 0')" -ForegroundColor Yellow
+    Write-Host "                    so Windows does not sleep while you are away." -ForegroundColor Yellow
+}

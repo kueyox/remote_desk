@@ -1,6 +1,11 @@
 # go2rtc configuration template for Windows 10 remote viewing
-# Copy this file to go2rtc.yaml (or run .\scripts\setup_go2rtc.ps1) and edit password/devices.
+# Recommended: run .\scripts\setup_go2rtc.ps1 to auto-detect GPU, resolution, and devices.
 # Docs: https://github.com/AlexxIT/go2rtc
+#
+# Hardware presets reference (all use native monitor resolution for sharp text):
+#   RTX 5070 (4K monitor):   -vf format=yuv420p,setpts=PTS-STARTPTS -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -b:v 8000k -maxrate 10000k -bufsize 12000k
+#   RTX 4060 (2K monitor):   -vf format=yuv420p,setpts=PTS-STARTPTS -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -b:v 5000k -maxrate 6000k -bufsize 7500k
+#   AMD iGPU (2K / 1080p):   -vf format=yuv420p,setpts=PTS-STARTPTS -c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 30 -b:v 5000k (2K) / 3500k (1080p)
 
 api:
   listen: ":1984"
@@ -19,11 +24,19 @@ log:
 
 streams:
   desktop:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f gdigrab -framerate 25 -draw_mouse 1 -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p -c:v h264_amf -usage ultralowlatency -bf 0 -g 25 -b:v 3000k -maxrate 3600k -bufsize 4500k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f lavfi -i ddagrab=output_idx=0:framerate=30:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra -vf format=yuv420p,setpts=PTS-STARTPTS -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -b:v 5000k -maxrate 6000k -bufsize 7500k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
+
+  desktop_low:
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f lavfi -i ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra -vf scale=1280:-2,format=yuv420p,setpts=PTS-STARTPTS -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20 -b:v 1200k -maxrate 1500k -bufsize 1800k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
+
+  desktop_gdi:
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f gdigrab -framerate 20 -draw_mouse 1 -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20 -b:v 2000k -maxrate 2400k -bufsize 3000k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
     - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
 
   mic:
     - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -audio_buffer_size 50 -i \"audio=YOUR_MICROPHONE_NAME\" -af asetpts=PTS-STARTPTS -c:a libopus -application lowdelay -b:a 64k -ar 48000 -ac 2 -vn -f rtsp -rtsp_transport tcp {output}"
 
   camera:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -rtbufsize 64M -i \"video=YOUR_CAMERA_NAME\" -r 25 -vf setpts=PTS-STARTPTS,format=yuv420p -c:v h264_amf -usage ultralowlatency -bf 0 -g 25 -b:v 1500k -maxrate 1800k -bufsize 2250k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -rtbufsize 64M -i \"video=YOUR_CAMERA_NAME\" -r 25 -vf setpts=PTS-STARTPTS,format=yuv420p -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -b:v 1500k -maxrate 1800k -bufsize 2250k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
