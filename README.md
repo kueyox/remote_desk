@@ -1,8 +1,9 @@
 # Windows 10 远程桌面与音视频监控台（go2rtc 极简版）
 
 使用开源单文件 **`go2rtc`**（`AlexxIT/go2rtc`）替代自研服务，仅保留 **1 个配置文件（`go2rtc.yaml`）+ 1 个监控网页（`www/index.html`）+ 1 个系统声音采集脚本（`scripts/desktop_audio.py`）**，通过 **Tailscale / ZeroTier** 即可在公司浏览器低延迟实时观看家里电脑的：
-- **桌面画面 + 系统声音**（FFmpeg `gdigrab` + WASAPI Loopback 环回音频）
-- **摄像头画面 + 麦克风声音**（DirectShow 按需采集，断开即停流灭灯）
+- **桌面画面 + 音频**：桌面画面 + 系统声音（FFmpeg `gdigrab` + WASAPI Loopback），内置**独立麦克风开关**，系统声音与麦克风**分开调节音量和静音**
+- **摄像头画面**：独立纯视频窗口（DirectShow 按需采集，断开即停流灭灯）
+- **自由窗口布局**：双路分屏、仅看桌面、仅看摄像头和画中画浮窗均支持**自由拖动位置和缩放大小**（自动保存至浏览器 `localStorage`）
 
 ---
 
@@ -10,18 +11,21 @@
 
 ```text
 remote_desk/
-├── go2rtc.yaml                 # 唯一配置文件（账号密码、桌面/摄像头采集命令）
-├── www/index.html              # 深色中文双路 WebRTC 监控页（由 go2rtc 托管）
+├── go2rtc.yaml                 # 本地配置文件（已 .gitignore，含密码和设备名）
+├── go2rtc.example.yaml         # 配置模板
+├── www/index.html              # 暗黑工作室风格 WebRTC 监控页（由 go2rtc 托管）
 ├── scripts/
 │   ├── desktop_audio.py        # WASAPI 系统声音环回 -> FFmpeg Opus -> go2rtc
-│   ├── launch_hidden.vbs       # 静默无黑框启动 go2rtc（供计划任务保活）
+│   ├── auto_update.ps1         # 开机静默检查并拉取本仓库最新代码（不碰 bin/ 和 go2rtc.yaml）
+│   ├── launch_hidden.vbs       # 先静默更新代码，再无黑框启动 go2rtc（供计划任务保活）
 │   ├── setup_go2rtc.ps1        # 下载 go2rtc.exe、复用已有 FFmpeg/.venv
 │   ├── run.ps1                 # 前台联调启动脚本
 │   ├── install_autostart.ps1   # 管理员注册开机登录后自动启动 + 防火墙
 │   └── uninstall_autostart.ps1 # 管理员卸载自启任务和防火墙规则
 ├── bin/
-│   ├── ffmpeg/ffmpeg.exe       # 保留已有 FFmpeg
-│   └── go2rtc/go2rtc.exe       # 由 setup_go2rtc.ps1 下载
+│   ├── ffmpeg/ffmpeg.exe       # 保留已有 FFmpeg（不自动更新，避免参数变更）
+│   └── go2rtc/go2rtc.exe       # 由 setup_go2rtc.ps1 下载（按需手动更新）
+├── logs/update.log             # 开机自动更新日志（自动轮转）
 ├── .venv/                      # 保留已有 Python 环境（含 pyaudiowpatch）
 └── requirements.txt
 ```
@@ -78,7 +82,18 @@ remote_desk/
 
 ---
 
-## 四、常见修改与避坑
+## 四、开机静默自动更新
+
+计划任务 `RemoteDeskGo2RTC` 通过 `scripts/launch_hidden.vbs` 启动，会在拉起 `go2rtc.exe` 前自动静默运行 `scripts/auto_update.ps1`：
+- **仅更新本仓库 GitHub 代码**（`www/index.html`、`scripts/` 等），**不会覆盖本地 `go2rtc.yaml`**，也**不会自动更新 `bin/ffmpeg/ffmpeg.exe` 和 `bin/go2rtc/go2rtc.exe`**（避免上游版本参数变化导致无人值守断连）。
+- **断网/超时安全**：最多等待 15 秒检测 `github.com:443`，超时、无网或检测到本地有未提交改动时自动跳过更新，直接启动现有版本。
+- **使用 `--ff-only` 拉取**：若 `requirements.txt` 有变动，会自动在 `.venv` 中更新 Python 依赖。
+- **查看日志 / 手动检查**：更新记录位于 `logs/update.log`；也可随时手动运行 `.\scripts\auto_update.ps1`。
+- **更新后无需重装计划任务**：只要没移动项目文件夹或修改防火墙端口，直接生效。
+
+---
+
+## 五、常见修改与避坑
 
 - **切换编码器**：在 `go2rtc.yaml` 中将 `h264_amf -usage ultralowlatency` 替换为：
   - NVIDIA 显卡：`h264_nvenc -preset p1 -tune ull -zerolatency 1`
