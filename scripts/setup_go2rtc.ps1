@@ -252,17 +252,17 @@ if ((-not (Test-Path $ConfigPath)) -or $ResetConfig) {
     }
 
     $Enc = if ($ProbeJson.encoders.Count -gt 0) { [string]$ProbeJson.encoders[0] } else { 'libx264' }
-    $Enc30 = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 30'
-    $Enc20 = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 20'
+    $Enc30 = '-fps_mode cfr -c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 30'
+    $Enc20 = '-fps_mode cfr -c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 20'
     if ($Enc -eq 'h264_nvenc') {
-        $Enc30 = '-c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30'
-        $Enc20 = '-c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20'
+        $Enc30 = '-fps_mode cfr -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -forced-idr 1'
+        $Enc20 = '-fps_mode cfr -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20 -forced-idr 1'
     } elseif ($Enc -eq 'h264_qsv') {
-        $Enc30 = '-c:v h264_qsv -preset veryfast -bf 0 -g 30'
-        $Enc20 = '-c:v h264_qsv -preset veryfast -bf 0 -g 20'
+        $Enc30 = '-fps_mode cfr -c:v h264_qsv -preset veryfast -bf 0 -g 30'
+        $Enc20 = '-fps_mode cfr -c:v h264_qsv -preset veryfast -bf 0 -g 20'
     } elseif ($Enc -eq 'h264_amf') {
-        $Enc30 = '-c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 30'
-        $Enc20 = '-c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 20'
+        $Enc30 = '-fps_mode cfr -c:v h264_amf -usage ultralowlatency -profile:v constrained_baseline -rc cbr -bf 0 -g 30 -header_spacing 30 -forced_idr 1'
+        $Enc20 = '-fps_mode cfr -c:v h264_amf -usage ultralowlatency -profile:v constrained_baseline -rc cbr -bf 0 -g 20 -header_spacing 20 -forced_idr 1'
     }
 
     $GpuPipeline = [string]$ProbeJson.gpu_pipeline

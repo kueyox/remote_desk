@@ -355,7 +355,17 @@ def _probe_gpu_pipeline(ffmpeg_exec: str, encoder: str) -> dict[str, Any]:
             return _verify_encoded_h264(ffmpeg_exec, out_file, out_w, out_h)
 
     if encoder == "h264_amf":
-        amf_args = ["-c:v", "h264_amf", "-usage", "ultralowlatency", "-rc", "cbr", "-bf", "0", "-g", "30"]
+        amf_args = [
+            "-fps_mode", "cfr",
+            "-c:v", "h264_amf",
+            "-usage", "ultralowlatency",
+            "-profile:v", "constrained_baseline",
+            "-rc", "cbr",
+            "-bf", "0",
+            "-g", "30",
+            "-header_spacing", "30",
+            "-forced_idr", "1",
+        ]
         vf_main = "hwupload,vpp_amf=format=nv12:color_profile=bt709:in_color_range=full:out_color_range=studio,setpts=PTS-STARTPTS"
         ok, detail = _test_cmd(vf_main, amf_args, 640, 360)
         if not ok:
@@ -371,7 +381,17 @@ def _probe_gpu_pipeline(ffmpeg_exec: str, encoder: str) -> dict[str, Any]:
         return result
 
     if encoder == "h264_nvenc":
-        nv_args = ["-c:v", "h264_nvenc", "-preset", "p3", "-tune", "ull", "-zerolatency", "1", "-rc", "cbr", "-bf", "0", "-g", "30"]
+        nv_args = [
+            "-fps_mode", "cfr",
+            "-c:v", "h264_nvenc",
+            "-preset", "p3",
+            "-tune", "ull",
+            "-zerolatency", "1",
+            "-rc", "cbr",
+            "-bf", "0",
+            "-g", "30",
+            "-forced-idr", "1",
+        ]
         reasons: list[str] = []
 
         # Candidate 1: D3D11 -> CUDA interop + scale_cuda
