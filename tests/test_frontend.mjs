@@ -188,4 +188,40 @@ function makeFakeTimers() {
   assert.ok(Math.abs(bottomRight.v - 1.0) < 1e-6);
 }
 
+// 6. RtcSession.disconnect() stops both stream tracks and pc.getReceivers() tracks
+{
+  let streamTrackStopped = 0;
+  let receiverTrackStopped = 0;
+  const fakeStreamTrack = { stop() { streamTrackStopped++; } };
+  const fakeReceiverTrack = { stop() { receiverTrackStopped++; } };
+  const timers = makeFakeTimers();
+  const session = new RtcSession({
+    streamName: "desktop",
+    video: true,
+    audio: false,
+    createPeerConnection: () => ({
+      iceGatheringState: "complete",
+      connectionState: "connected",
+      localDescription: { sdp: "v=0-offer" },
+      addTransceiver() {},
+      async createOffer() { return { type: "offer", sdp: "v=0-offer" }; },
+      async setLocalDescription(d) { this.localDescription = d; },
+      async setRemoteDescription() {},
+      getReceivers() { return [{ track: fakeReceiverTrack }]; },
+      close() {},
+    }),
+    createMediaStream: () => ({
+      getTracks: () => [fakeStreamTrack],
+      addTrack() {},
+    }),
+    fetchImpl: async () => ({ ok: true, text: async () => "v=0-answer" }),
+    ...timers,
+  });
+
+  await session.connect(false);
+  session.disconnect();
+  assert.equal(streamTrackStopped, 1, "Expected stream track to be stopped on disconnect");
+  assert.equal(receiverTrackStopped, 1, "Expected receiver track to be stopped on disconnect");
+}
+
 console.log("ALL_FRONTEND_TESTS_PASSED");

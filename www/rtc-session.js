@@ -184,10 +184,26 @@
       this.connected = false;
       this._stopStats();
       this._abortInFlight();
+      if (this.stream && typeof this.stream.getTracks === "function") {
+        this.stream.getTracks().forEach((track) => {
+          try {
+            track.stop();
+          } catch (_err) {}
+        });
+      }
       if (this.pc) {
         const old = this.pc;
         this.pc = null;
         try {
+          if (typeof old.getReceivers === "function") {
+            old.getReceivers().forEach((receiver) => {
+              if (receiver && receiver.track && typeof receiver.track.stop === "function") {
+                try {
+                  receiver.track.stop();
+                } catch (_err) {}
+              }
+            });
+          }
           old.onconnectionstatechange = null;
           old.ontrack = null;
           old.close();
