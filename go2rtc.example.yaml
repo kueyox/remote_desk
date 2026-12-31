@@ -1,16 +1,27 @@
-# go2rtc configuration template for Windows 10 remote viewing
-# Recommended: run .\scripts\setup_go2rtc.ps1 to auto-detect GPU, resolution, and devices.
+# go2rtc configuration template for Windows 10/11 remote viewing
+# Recommended: run .\scripts\setup_go2rtc.ps1 to auto-detect GPU, GPU zero-copy pipeline, resolution, and devices.
 # Docs: https://github.com/AlexxIT/go2rtc
 #
 # Hardware presets reference (all use native monitor resolution for sharp text):
-#   RTX 5070 (4K monitor):   -vf format=yuv420p,setpts=PTS-STARTPTS -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -b:v 8000k -maxrate 10000k -bufsize 12000k
-#   RTX 4060 (2K monitor):   -vf format=yuv420p,setpts=PTS-STARTPTS -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -b:v 5000k -maxrate 6000k -bufsize 7500k
-#   AMD iGPU (2K / 1080p):   -vf format=yuv420p,setpts=PTS-STARTPTS -c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 30 -b:v 5000k (2K) / 3500k (1080p)
+#   RTX 5070 (4K monitor):   -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -b:v 8000k -maxrate 10000k -bufsize 12000k
+#   RTX 4060 (2K monitor):   -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30 -b:v 5000k -maxrate 6000k -bufsize 7500k
+#   AMD iGPU (GPU zero-copy via vpp_amf, verified BT.709 color range):
+#     -vf vpp_amf=format=nv12:color_profile=bt709:in_color_range=full:out_color_range=studio,setpts=PTS-STARTPTS
+#     -c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 30 -b:v 5000k (2K) / 3500k (1080p)
+#     (Do NOT append -pix_fmt yuv420p after hardware filters like vpp_amf / scale_cuda.)
+#
+# Tailscale Serve recommended mode (use setup_go2rtc.ps1 -LocalOnly):
+#   api.listen: "127.0.0.1:1984"
+#   api.local_auth: true
+# Then run:
+#   tailscale serve --bg --set-path / http://127.0.0.1:1984
+#   tailscale serve --bg --set-path /control/v1 http://127.0.0.1:1985/control/v1
 
 api:
-  listen: ":1984"
+  listen: ":1984"            # Or "127.0.0.1:1984" with Tailscale Serve
+  # local_auth: true         # Enable when reverse-proxying via loopback (e.g. Tailscale Serve)
   username: "admin"
-  password: "change-me-now"   # IMPORTANT: change this password before remote access
+  password: "change-me-now"  # IMPORTANT: startup scripts refuse placeholder/empty passwords
   static_dir: "www"
 
 rtsp:
@@ -32,7 +43,7 @@ streams:
     - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
 
   desktop_gdi:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f gdigrab -framerate 20 -draw_mouse 1 -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20 -b:v 2000k -maxrate 2400k -bufsize 3000k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f gdigrab -framerate 20 -draw_mouse 1 -offset_x 0 -offset_y 0 -video_size 1920x1080 -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p -c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20 -b:v 2000k -maxrate 2400k -bufsize 3000k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
     - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
 
   mic:

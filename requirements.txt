@@ -1,1 +1,2 @@
 pyaudiowpatch>=0.2.12.6
+aiohttp>=3.10,<4

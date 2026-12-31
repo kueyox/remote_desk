@@ -8,6 +8,8 @@ bin/
 
 # Local runtime config (contains password and local device names)
 go2rtc.yaml
+control.json
+*.bak
 
 # Logs and OS files
 logs/

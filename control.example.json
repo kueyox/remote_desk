@@ -1,0 +1,13 @@
+{
+  "enabled": false,
+  "listen_host": "127.0.0.1",
+  "listen_port": 1985,
+  "token": "change-this-control-token",
+  "allowed_origins": [],
+  "allowed_displays": [],
+  "allow_text": true,
+  "heartbeat_timeout_s": 5.0,
+  "idle_timeout_s": 600.0,
+  "max_lease_s": 1800.0,
+  "max_moves_per_sec": 90
+}

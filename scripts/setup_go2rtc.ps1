@@ -1,5 +1,7 @@
 param(
-    [switch]$ResetConfig
+    [switch]$ResetConfig,
+    [switch]$LocalOnly,
+    [string]$Password = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,20 +14,95 @@ $Go2RtcDir = Join-Path $RootDir 'bin\go2rtc'
 $Go2RtcExe = Join-Path $Go2RtcDir 'go2rtc.exe'
 $FfmpegDir = Join-Path $RootDir 'bin\ffmpeg'
 $FfmpegExe = Join-Path $FfmpegDir 'ffmpeg.exe'
+$ProbeScript = Join-Path $RootDir 'scripts\probe_devices.py'
 $ConfigPath = Join-Path $RootDir 'go2rtc.yaml'
 
 New-Item -ItemType Directory -Force -Path $Go2RtcDir, $FfmpegDir | Out-Null
 
-# 1. Reuse or create .venv with pyaudiowpatch
+function New-RandomPassword {
+    param([int]$Length = 16)
+    $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+    $bytes = New-Object byte[] $Length
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $rng.GetBytes($bytes)
+    } finally {
+        $rng.Dispose()
+    }
+    $sb = New-Object System.Text.StringBuilder
+    for ($i = 0; $i -lt $Length; $i++) {
+        [void]$sb.Append($chars[$bytes[$i] % $chars.Length])
+    }
+    return $sb.ToString()
+}
+
+function Get-ExistingApiCredentials {
+    param([string]$Path)
+    $result = @{ Username = ''; Password = '' }
+    if (-not (Test-Path $Path)) { return $result }
+    $inApi = $false
+    foreach ($line in (Get-Content -Path $Path -Encoding UTF8)) {
+        if ($line -match '^api\s*:') {
+            $inApi = $true
+            continue
+        }
+        if ($inApi -and $line -match '^\S') {
+            $inApi = $false
+            continue
+        }
+        if ($inApi) {
+            if ($line -match '^\s+username\s*:\s*"?([^"#\r\n]+)"?') {
+                $result.Username = $Matches[1].Trim()
+            } elseif ($line -match '^\s+password\s*:\s*"?([^"#\r\n]+)"?') {
+                $result.Password = $Matches[1].Trim()
+            }
+        }
+    }
+    return $result
+}
+
+function Get-EvenScaleSize {
+    param([int]$SrcW, [int]$SrcH, [int]$MaxEdge = 1280)
+    if ($SrcW -le 0 -or $SrcH -le 0) { return @{ W = 1280; H = 720 } }
+    if ($SrcW -ge $SrcH) {
+        $w = [Math]::Min($MaxEdge, $SrcW)
+        $h = [int][Math]::Round($SrcH * ($w / [double]$SrcW))
+    } else {
+        $h = [Math]::Min($MaxEdge, $SrcH)
+        $w = [int][Math]::Round($SrcW * ($h / [double]$SrcH))
+    }
+    $w = [Math]::Max(2, $w - ($w % 2))
+    $h = [Math]::Max(2, $h - ($h % 2))
+    return @{ W = $w; H = $h }
+}
+
+function Get-BitrateProfile {
+    param([int]$Width, [string]$Enc)
+    if ($Width -ge 3200) {
+        return @{ Label = "$Enc (native 4K)"; Args = '-b:v 8000k -maxrate 10000k -bufsize 12000k' }
+    } elseif ($Width -ge 2200) {
+        return @{ Label = "$Enc (native 2K)"; Args = '-b:v 5000k -maxrate 6000k -bufsize 7500k' }
+    } else {
+        return @{ Label = "$Enc (native 1080p)"; Args = '-b:v 3500k -maxrate 4200k -bufsize 5250k' }
+    }
+}
+
+# 1. Reuse or create .venv and verify required Python packages
 if (-not (Test-Path $VenvPython)) {
     $SysPython = Get-Command python -ErrorAction SilentlyContinue
     if (-not $SysPython) { throw "Python 3.10+ not found in PATH." }
     Write-Host "[1/4] Creating Python virtual environment (.venv)..." -ForegroundColor Cyan
     & $SysPython.Source -m venv $VenvDir
-    if ($LASTEXITCODE -ne 0) { throw "Failed to create venv." }
+    if ($LASTEXITCODE -ne 0) { throw "Failed to create venv (exit $LASTEXITCODE)." }
+}
+
+& $VenvPython -c "import pyaudiowpatch, aiohttp" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[1/4] Installing Python dependencies from requirements.txt..." -ForegroundColor Cyan
     & $VenvPython -m pip install -r $ReqFile
+    if ($LASTEXITCODE -ne 0) { throw "Failed to install Python dependencies (exit $LASTEXITCODE)." }
 } else {
-    Write-Host "[1/4] Reusing existing .venv." -ForegroundColor Green
+    Write-Host "[1/4] Reusing existing .venv (pyaudiowpatch + aiohttp OK)." -ForegroundColor Green
 }
 
 # 2. Reuse or download FFmpeg
@@ -47,9 +124,7 @@ if ((Test-Path $FfmpegExe) -or (Get-Command ffmpeg -ErrorAction SilentlyContinue
         Remove-Item -Recurse -Force $FfExtract -ErrorAction SilentlyContinue
         Write-Host "FFmpeg installed: $FfmpegExe" -ForegroundColor Green
     } catch {
-        Write-Host "WARN: Failed to download FFmpeg: $($_.Exception.Message)" -ForegroundColor Yellow
-        Write-Host "Manual fallback: winget install Gyan.FFmpeg.Essentials" -ForegroundColor Yellow
-        Write-Host "or place ffmpeg.exe into: $FfmpegDir" -ForegroundColor Yellow
+        throw "Failed to download FFmpeg: $($_.Exception.Message). Place ffmpeg.exe into $FfmpegDir or install via winget."
     }
 }
 
@@ -83,193 +158,199 @@ if (Test-Path $Go2RtcExe) {
         }
         Write-Host "go2rtc installed: $Go2RtcExe ($($Release.tag_name))" -ForegroundColor Green
     } catch {
-        Write-Host "WARN: Failed to auto-download go2rtc: $($_.Exception.Message)" -ForegroundColor Yellow
-        Write-Host "Manual fallback: Download go2rtc_win64.zip from https://github.com/AlexxIT/go2rtc/releases" -ForegroundColor Yellow
-        Write-Host "and extract go2rtc.exe into: $Go2RtcDir" -ForegroundColor Yellow
+        throw "Failed to download go2rtc: $($_.Exception.Message). Extract go2rtc.exe into $Go2RtcDir."
     }
 }
 
-# 4. Probe local devices, encoders, physical resolution, and active monitor count
-Write-Host "[4/4] Probing local devices, display resolution, and H.264 encoders..." -ForegroundColor Cyan
-$ProbeCode = @"
-import ctypes, json, os, re, subprocess
-from ctypes import wintypes
-
-ffmpeg = r'bin/ffmpeg/ffmpeg.exe' if os.path.isfile(r'bin/ffmpeg/ffmpeg.exe') else 'ffmpeg'
-env = {**os.environ, 'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8'}
-def run(cmd):
-    return subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10, env=env)
-
-# Physical primary display resolution & active display count
-class DEVMODEW(ctypes.Structure):
-    _fields_ = [
-        ('dmDeviceName', wintypes.WCHAR * 32), ('dmSpecVersion', wintypes.WORD),
-        ('dmDriverVersion', wintypes.WORD), ('dmSize', wintypes.WORD),
-        ('dmDriverExtra', wintypes.WORD), ('dmFields', wintypes.DWORD),
-        ('dmPositionX', wintypes.LONG), ('dmPositionY', wintypes.LONG),
-        ('dmDisplayOrientation', wintypes.DWORD), ('dmDisplayFixedOutput', wintypes.DWORD),
-        ('dmColor', ctypes.c_short), ('dmDuplex', ctypes.c_short),
-        ('dmYResolution', ctypes.c_short), ('dmTTOption', ctypes.c_short),
-        ('dmCollate', ctypes.c_short), ('dmFormName', wintypes.WCHAR * 32),
-        ('dmLogPixels', wintypes.WORD), ('dmBitsPerPel', wintypes.DWORD),
-        ('dmPelsWidth', wintypes.DWORD), ('dmPelsHeight', wintypes.DWORD),
-        ('dmDisplayFlags', wintypes.DWORD), ('dmDisplayFrequency', wintypes.DWORD),
-    ]
-
-class DISPLAY_DEVICEW(ctypes.Structure):
-    _fields_ = [
-        ('cb', wintypes.DWORD), ('DeviceName', wintypes.WCHAR * 32),
-        ('DeviceString', wintypes.WCHAR * 128), ('StateFlags', wintypes.DWORD),
-        ('DeviceID', wintypes.WCHAR * 128), ('DeviceKey', wintypes.WCHAR * 128),
-    ]
-
-disp_w, disp_h, disp_hz = 1920, 1080, 60
-active_displays = 0
-try:
-    dm = DEVMODEW()
-    dm.dmSize = ctypes.sizeof(DEVMODEW)
-    if ctypes.windll.user32.EnumDisplaySettingsW(None, -1, ctypes.byref(dm)):
-        disp_w, disp_h, disp_hz = int(dm.dmPelsWidth), int(dm.dmPelsHeight), int(dm.dmDisplayFrequency)
-    idx = 0
-    while True:
-        dd = DISPLAY_DEVICEW()
-        dd.cb = ctypes.sizeof(DISPLAY_DEVICEW)
-        if not ctypes.windll.user32.EnumDisplayDevicesW(None, idx, ctypes.byref(dd), 0):
-            break
-        if dd.StateFlags & 0x1:  # DISPLAY_DEVICE_ATTACHED_TO_DESKTOP
-            active_displays += 1
-        idx += 1
-except Exception:
-    pass
-if active_displays < 1:
-    active_displays = 1
-
-# Encoders
-encoders = []
-try:
-    listed = run([ffmpeg, '-hide_banner', '-encoders']).stdout
-    for enc in ('h264_nvenc', 'h264_qsv', 'h264_amf', 'libx264'):
-        if f' {enc} ' in listed:
-            t = run([ffmpeg, '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=256x256:r=25:d=0.1', '-c:v', enc, '-pix_fmt', 'yuv420p', '-f', 'null', '-'])
-            if t.returncode == 0:
-                encoders.append(enc)
-except Exception:
-    pass
-
-# DirectShow
-dshow = {'video': [], 'audio': []}
-try:
-    out = run([ffmpeg, '-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy'])
-    for line in (out.stderr + '\n' + out.stdout).splitlines():
-        m = re.search(r'"([^"]+)"\s+\((video|audio)\)', line)
-        if m:
-            dshow[m.group(2)].append(m.group(1))
-except Exception:
-    pass
-
-# Loopback
-lb = {}
-try:
-    p = run([r'.venv/Scripts/python.exe', r'scripts/desktop_audio.py', '--list'])
-    lb = json.loads(p.stdout) if p.returncode == 0 else {}
-except Exception:
-    pass
-
-print(json.dumps({
-    'encoders': encoders,
-    'video': dshow['video'],
-    'audio': dshow['audio'],
-    'loopback': lb.get('devices', []),
-    'display_width': disp_w,
-    'display_height': disp_h,
-    'display_hz': disp_hz,
-    'active_displays': active_displays,
-}, ensure_ascii=True))
-"@
+# 4. Run standalone Python device & GPU pipeline probe (PS 5.1 safe)
+Write-Host "[4/4] Probing local devices, display topology, encoders, and GPU pipeline..." -ForegroundColor Cyan
+if (-not (Test-Path $ProbeScript)) {
+    throw "Probe script missing: $ProbeScript"
+}
 
 $ProbeJson = $null
 Push-Location $RootDir
 try {
-    $RawProbe = & $VenvPython -c $ProbeCode
-    if ($LASTEXITCODE -eq 0 -and $RawProbe) {
-        $ProbeJson = ($RawProbe -join "`n") | ConvertFrom-Json
-    }
+    $RawProbe = & $VenvPython $ProbeScript
+    $ProbeRc = $LASTEXITCODE
 } finally {
     Pop-Location
 }
 
-if ($ProbeJson) {
-    Write-Host "  Primary display:  $($ProbeJson.display_width)x$($ProbeJson.display_height) @ $($ProbeJson.display_hz)Hz ($($ProbeJson.active_displays) active)"
-    Write-Host "  Working encoders: $($ProbeJson.encoders -join ', ')"
-    Write-Host "  Cameras:          $(if ($ProbeJson.video.Count) { $ProbeJson.video -join ', ' } else { '(none detected)' })"
-    Write-Host "  Microphones:      $(if ($ProbeJson.audio.Count) { $ProbeJson.audio -join ', ' } else { '(none detected)' })"
-    Write-Host "  WASAPI Loopback:  $(if ($ProbeJson.loopback.Count) { ($ProbeJson.loopback | ForEach-Object { $_.name }) -join ', ' } else { '(none detected)' })"
+if ($ProbeRc -ne 0 -or -not $RawProbe) {
+    throw "Device probe failed (exit $ProbeRc). Refusing to generate fallback go2rtc.yaml."
 }
 
-# Generate go2rtc.yaml only if missing or -ResetConfig specified
+try {
+    $ProbeJson = ($RawProbe -join "`n") | ConvertFrom-Json
+} catch {
+    throw "Failed to parse probe JSON output: $($_.Exception.Message)"
+}
+
+if (-not $ProbeJson.ok) {
+    throw "Device probe reported error: $($ProbeJson.errors | ConvertTo-Json -Compress)"
+}
+
+Write-Host "  FFmpeg:           $($ProbeJson.ffmpeg_path) ($($ProbeJson.ffmpeg_version))"
+Write-Host "  Primary display:  $($ProbeJson.display_width)x$($ProbeJson.display_height) @ $($ProbeJson.display_hz)Hz ($($ProbeJson.active_displays) active)"
+Write-Host "  Working encoders: $($ProbeJson.encoders -join ', ')"
+Write-Host "  GPU pipeline:     $($ProbeJson.gpu_pipeline) (scale_ok=$($ProbeJson.gpu_scale_ok)) $(if ($ProbeJson.gpu_pipeline_reason) { '[' + $ProbeJson.gpu_pipeline_reason + ']' })"
+Write-Host "  Cameras:          $(if ($ProbeJson.video.Count) { $ProbeJson.video -join ', ' } else { '(none detected)' })"
+Write-Host "  Microphones:      $(if ($ProbeJson.audio.Count) { $ProbeJson.audio -join ', ' } else { '(none detected)' })"
+Write-Host "  WASAPI Loopback:  $(if ($ProbeJson.loopback.Count) { ($ProbeJson.loopback | ForEach-Object { $_.name }) -join ', ' } else { '(none detected)' })"
+
 if ((-not (Test-Path $ConfigPath)) -or $ResetConfig) {
-    $Enc = 'libx264'
-    $Enc30 = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 30'
-    $Enc20 = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 20'
-    if ($ProbeJson -and $ProbeJson.encoders.Count -gt 0) {
-        $Enc = $ProbeJson.encoders[0]
-        if ($Enc -eq 'h264_nvenc') {
-            $Enc30 = '-c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30'
-            $Enc20 = '-c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20'
-        } elseif ($Enc -eq 'h264_qsv') {
-            $Enc30 = '-c:v h264_qsv -preset veryfast -bf 0 -g 30'
-            $Enc20 = '-c:v h264_qsv -preset veryfast -bf 0 -g 20'
-        } elseif ($Enc -eq 'h264_amf') {
-            $Enc30 = '-c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 30'
-            $Enc20 = '-c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 20'
+    $FfmpegCmd = [string]$ProbeJson.ffmpeg_path
+    if ($FfmpegCmd -match '\s') {
+        $FfmpegCmd = "`"$FfmpegCmd`""
+    }
+
+    # Resolve credentials: preserve existing non-placeholder password on -ResetConfig
+    $ApiUser = 'admin'
+    $ApiPass = ''
+    $GeneratedPass = $false
+    if ($Password) {
+        if ($Password -eq 'change-me-now') {
+            throw "Refusing placeholder password 'change-me-now'."
+        }
+        $ApiPass = $Password
+    } elseif (Test-Path $ConfigPath) {
+        $Existing = Get-ExistingApiCredentials -Path $ConfigPath
+        if ($Existing.Username) { $ApiUser = $Existing.Username }
+        if ($Existing.Password -and $Existing.Password -ne 'change-me-now') {
+            $ApiPass = $Existing.Password
+            Write-Host "  Preserving existing api.password from go2rtc.yaml." -ForegroundColor Green
         }
     }
-
-    $DispW = if ($ProbeJson) { [int]$ProbeJson.display_width } else { 1920 }
-    $DispCnt = if ($ProbeJson) { [int]$ProbeJson.active_displays } else { 1 }
-
-    # Always use native physical display resolution for sharp desktop text; scale bitrate to match
-    $MainVf = 'format=yuv420p,setpts=PTS-STARTPTS'
-    if ($DispW -ge 3200) {
-        $ProfileName = "$Enc (native 4K)"
-        $MainBr = '-b:v 8000k -maxrate 10000k -bufsize 12000k'
-    } elseif ($DispW -ge 2200) {
-        $ProfileName = "$Enc (native 2K)"
-        $MainBr = '-b:v 5000k -maxrate 6000k -bufsize 7500k'
-    } else {
-        $ProfileName = "$Enc (native 1080p)"
-        $MainBr = '-b:v 3500k -maxrate 4200k -bufsize 5250k'
+    if (-not $ApiPass) {
+        $ApiPass = New-RandomPassword -Length 16
+        $GeneratedPass = $true
     }
 
-    $SecondMonitorBlock = if ($DispCnt -ge 2) {
-@"
+    $Enc = if ($ProbeJson.encoders.Count -gt 0) { [string]$ProbeJson.encoders[0] } else { 'libx264' }
+    $Enc30 = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 30'
+    $Enc20 = '-c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 20'
+    if ($Enc -eq 'h264_nvenc') {
+        $Enc30 = '-c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 30'
+        $Enc20 = '-c:v h264_nvenc -preset p3 -tune ull -zerolatency 1 -rc cbr -bf 0 -g 20'
+    } elseif ($Enc -eq 'h264_qsv') {
+        $Enc30 = '-c:v h264_qsv -preset veryfast -bf 0 -g 30'
+        $Enc20 = '-c:v h264_qsv -preset veryfast -bf 0 -g 20'
+    } elseif ($Enc -eq 'h264_amf') {
+        $Enc30 = '-c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 30'
+        $Enc20 = '-c:v h264_amf -usage ultralowlatency -rc cbr -bf 0 -g 20'
+    }
+
+    $GpuPipeline = [string]$ProbeJson.gpu_pipeline
+    $GpuScaleOk = [bool]$ProbeJson.gpu_scale_ok
+
+    $PrimaryDisp = $ProbeJson.displays[0]
+    $DispL = [int]$PrimaryDisp.left
+    $DispT = [int]$PrimaryDisp.top
+    $DispW = [int]$PrimaryDisp.width
+    $DispH = [int]$PrimaryDisp.height
+    $LowSize = Get-EvenScaleSize -SrcW $DispW -SrcH $DispH -MaxEdge 1280
+    $LowW = $LowSize.W
+    $LowH = $LowSize.H
+
+    $MainBrInfo = Get-BitrateProfile -Width $DispW -Enc $Enc
+    $ProfileName = "$($MainBrInfo.Label) [$GpuPipeline]"
+    $MainBr = $MainBrInfo.Args
+
+    # Build capture + filter + pix_fmt chain based on verified GPU pipeline
+    if ($GpuPipeline -eq 'amf_vpp') {
+        $MainIn = 'ddagrab=output_idx=0:framerate=30:draw_mouse=1:allow_fallback=1'
+        $MainVf = '-vf vpp_amf=format=nv12:color_profile=bt709:in_color_range=full:out_color_range=studio,setpts=PTS-STARTPTS'
+        $MainPixFmt = ''
+        $LowIn = 'ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1'
+        if ($GpuScaleOk) {
+            $LowVf = "-vf vpp_amf=w=${LowW}:h=${LowH}:scale_type=bicubic:format=nv12:color_profile=bt709:in_color_range=full:out_color_range=studio,setpts=PTS-STARTPTS"
+            $LowPixFmt = ''
+        } else {
+            $LowIn = 'ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra'
+            $LowVf = "-vf scale=${LowW}:${LowH},format=yuv420p,setpts=PTS-STARTPTS"
+            $LowPixFmt = '-pix_fmt yuv420p'
+        }
+    } elseif ($GpuPipeline -eq 'nvenc_cuda') {
+        $MainIn = 'ddagrab=output_idx=0:framerate=30:draw_mouse=1:allow_fallback=1'
+        $MainVf = '-vf hwmap=derive_device=cuda,scale_cuda=format=nv12,setpts=PTS-STARTPTS'
+        $MainPixFmt = ''
+        if ($GpuScaleOk) {
+            $LowIn = 'ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1'
+            $LowVf = "-vf hwmap=derive_device=cuda,scale_cuda=w=${LowW}:h=${LowH}:format=nv12,setpts=PTS-STARTPTS"
+            $LowPixFmt = ''
+        } else {
+            $LowIn = 'ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra'
+            $LowVf = "-vf scale=${LowW}:${LowH},format=yuv420p,setpts=PTS-STARTPTS"
+            $LowPixFmt = '-pix_fmt yuv420p'
+        }
+    } elseif ($GpuPipeline -eq 'nvenc_d3d11') {
+        $MainIn = 'ddagrab=output_idx=0:framerate=30:draw_mouse=1:allow_fallback=1'
+        $MainVf = '-vf setpts=PTS-STARTPTS'
+        $MainPixFmt = ''
+        $LowIn = 'ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra'
+        $LowVf = "-vf scale=${LowW}:${LowH},format=yuv420p,setpts=PTS-STARTPTS"
+        $LowPixFmt = '-pix_fmt yuv420p'
+    } else {
+        $MainIn = 'ddagrab=output_idx=0:framerate=30:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra'
+        $MainVf = '-vf format=yuv420p,setpts=PTS-STARTPTS'
+        $MainPixFmt = '-pix_fmt yuv420p'
+        $LowIn = 'ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra'
+        $LowVf = "-vf scale=${LowW}:${LowH},format=yuv420p,setpts=PTS-STARTPTS"
+        $LowPixFmt = '-pix_fmt yuv420p'
+    }
+
+    $MainTail = if ($MainPixFmt) { "$MainPixFmt -an" } else { '-an' }
+    $LowTail = if ($LowPixFmt) { "$LowPixFmt -an" } else { '-an' }
+
+    # Secondary monitor block using its own physical width for bitrate
+    $SecondMonitorBlock = ''
+    if ($ProbeJson.displays.Count -ge 2) {
+        $Disp2 = $ProbeJson.displays[1]
+        $Disp2Br = (Get-BitrateProfile -Width ([int]$Disp2.width) -Enc $Enc).Args
+        $Disp2In = $MainIn -replace 'output_idx=0', 'output_idx=1'
+        $SecondMonitorBlock = @"
 
   desktop2:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f lavfi -i ddagrab=output_idx=1:framerate=30:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra -vf $MainVf $Enc30 $MainBr -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:$FfmpegCmd -hide_banner -loglevel warning -f lavfi -i $Disp2In $MainVf $Enc30 $Disp2Br $MainTail -f rtsp -rtsp_transport tcp {output}"
     - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
 "@
-    } else {
-        ''
     }
 
-    $CamVideo = if ($ProbeJson -and $ProbeJson.video.Count -gt 0) { $ProbeJson.video[0] } else { 'Integrated Camera' }
-    $CamAudio = if ($ProbeJson -and $ProbeJson.audio.Count -gt 0) { $ProbeJson.audio[0] } else { '' }
-    $MicBlock = if ($CamAudio) {
-@"
+    # Camera block (omit if none detected; do NOT assume Integrated Camera)
+    if ($ProbeJson.video.Count -gt 0) {
+        $CamVideo = [string]$ProbeJson.video[0]
+        $CamBlock = @"
+  camera:
+    - "exec:$FfmpegCmd -hide_banner -loglevel warning -f dshow -rtbufsize 64M -i \"video=$CamVideo\" -r 25 -vf setpts=PTS-STARTPTS,format=yuv420p $Enc30 -b:v 1500k -maxrate 1800k -bufsize 2250k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+"@
+        $CamSummary = $CamVideo
+    } else {
+        $CamBlock = '  # camera: no camera detected; add a dshow video exec source after connecting a camera'
+        $CamSummary = '(none)'
+    }
+
+    # Microphone block
+    if ($ProbeJson.audio.Count -gt 0) {
+        $CamAudio = [string]$ProbeJson.audio[0]
+        $MicBlock = @"
   mic:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -audio_buffer_size 50 -i \"audio=$CamAudio\" -af asetpts=PTS-STARTPTS -c:a libopus -application lowdelay -b:a 64k -ar 48000 -ac 2 -vn -f rtsp -rtsp_transport tcp {output}"
+    - "exec:$FfmpegCmd -hide_banner -loglevel warning -f dshow -audio_buffer_size 50 -i \"audio=$CamAudio\" -af asetpts=PTS-STARTPTS -c:a libopus -application lowdelay -b:a 64k -ar 48000 -ac 2 -vn -f rtsp -rtsp_transport tcp {output}"
 "@
     } else {
-        "  # mic: no microphone detected; add a dshow audio exec source after checking device list"
+        $MicBlock = '  # mic: no microphone detected; add a dshow audio exec source after checking device list'
     }
 
+    $ApiListen = if ($LocalOnly) { '127.0.0.1:1984' } else { ':1984' }
+    $LocalAuthLine = if ($LocalOnly) { "`n  local_auth: true" } else { '' }
+
     $Yaml = @"
-# go2rtc configuration for Windows 10 remote viewing
+# go2rtc configuration for Windows 10/11 remote viewing
 # Auto-profile: $ProfileName
 api:
-  listen: ":1984"
-  username: "admin"
-  password: "change-me-now"
+  listen: "$ApiListen"$LocalAuthLine
+  username: "$ApiUser"
+  password: "$ApiPass"
   static_dir: "www"
 
 rtsp:
@@ -283,32 +364,44 @@ log:
 
 streams:
   desktop:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f lavfi -i ddagrab=output_idx=0:framerate=30:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra -vf $MainVf $Enc30 $MainBr -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:$FfmpegCmd -hide_banner -loglevel warning -f lavfi -i $MainIn $MainVf $Enc30 $MainBr $MainTail -f rtsp -rtsp_transport tcp {output}"
     - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
 
   desktop_low:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f lavfi -i ddagrab=output_idx=0:framerate=20:draw_mouse=1:allow_fallback=1,hwdownload,format=bgra -vf scale=1280:-2,format=yuv420p,setpts=PTS-STARTPTS $Enc20 -b:v 1200k -maxrate 1500k -bufsize 1800k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:$FfmpegCmd -hide_banner -loglevel warning -f lavfi -i $LowIn $LowVf $Enc20 -b:v 1200k -maxrate 1500k -bufsize 1800k $LowTail -f rtsp -rtsp_transport tcp {output}"
     - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
 
   desktop_gdi:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f gdigrab -framerate 20 -draw_mouse 1 -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p $Enc20 -b:v 2000k -maxrate 2400k -bufsize 3000k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+    - "exec:$FfmpegCmd -hide_banner -loglevel warning -f gdigrab -framerate 20 -draw_mouse 1 -offset_x $DispL -offset_y $DispT -video_size ${DispW}x${DispH} -i desktop -vf setpts=PTS-STARTPTS,format=yuv420p $Enc20 -b:v 2000k -maxrate 2400k -bufsize 3000k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
     - "exec:.venv/Scripts/python.exe scripts/desktop_audio.py {output}"
 $SecondMonitorBlock
 $MicBlock
 
-  camera:
-    - "exec:bin/ffmpeg/ffmpeg.exe -hide_banner -loglevel warning -f dshow -rtbufsize 64M -i \"video=$CamVideo\" -r 25 -vf setpts=PTS-STARTPTS,format=yuv420p $Enc30 -b:v 1500k -maxrate 1800k -bufsize 2250k -pix_fmt yuv420p -an -f rtsp -rtsp_transport tcp {output}"
+$CamBlock
 "@
+
     $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($ConfigPath, $Yaml + "`n", $Utf8NoBom)
-    Write-Host "Generated $ConfigPath (profile=$ProfileName, encoder=$Enc, camera=$CamVideo)" -ForegroundColor Green
+    $TmpPath = "$ConfigPath.tmp"
+    $BackupPath = "$ConfigPath.bak"
+    [System.IO.File]::WriteAllText($TmpPath, $Yaml + "`n", $Utf8NoBom)
+    if (Test-Path $ConfigPath) {
+        Copy-Item -Path $ConfigPath -Destination $BackupPath -Force
+    }
+    Move-Item -Path $TmpPath -Destination $ConfigPath -Force
+
+    Write-Host "Generated $ConfigPath (profile=$ProfileName, encoder=$Enc, camera=$CamSummary)" -ForegroundColor Green
+    if ($GeneratedPass) {
+        Write-Host ""
+        Write-Host "IMPORTANT: Generated random api.password for '$ApiUser': $ApiPass" -ForegroundColor Yellow
+        Write-Host "Save it now (it is stored in go2rtc.yaml, which is gitignored)." -ForegroundColor Yellow
+    }
 } else {
-    Write-Host "Keeping existing $ConfigPath (use -ResetConfig to regenerate)." -ForegroundColor Green
+    Write-Host "Keeping existing $ConfigPath (use -ResetConfig to regenerate; password is preserved)." -ForegroundColor Green
 }
 
 Write-Host ""
 Write-Host "Setup complete! Next steps:" -ForegroundColor Green
-Write-Host "  1. Edit go2rtc.yaml to change api.password"
-Write-Host "  2. Test foreground: .\scripts\run.ps1"
-Write-Host "  3. Enable autostart (as Admin): .\scripts\install_autostart.ps1"
-Write-Host "     (Optional on home PCs: add -DisableSleep to prevent AC sleep)"
+Write-Host "  1. Test foreground: .\scripts\run.ps1"
+Write-Host "  2. Enable autostart (as Admin): .\scripts\install_autostart.ps1"
+Write-Host "     (Recommended with Tailscale Serve: .\scripts\setup_go2rtc.ps1 -ResetConfig -LocalOnly ; .\scripts\install_autostart.ps1 -LocalOnlyWeb -DisableSleep)"
+Write-Host "  3. Optional web remote control: .\scripts\run_control.ps1 -InitConfig"

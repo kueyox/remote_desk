@@ -107,28 +107,47 @@ def _get_default_output_name(pyaudio: Any) -> str:
 def _resolve_loopback_device(p: Any, pyaudio: Any, device_index: int | None) -> dict[str, Any]:
     if device_index is not None:
         info = p.get_device_info_by_index(device_index)
-        if not info.get("isLoopbackDevice", False):
-            target_name = str(info.get("name", ""))
-            for loopback in p.get_loopback_device_info_generator():
-                if target_name and target_name in str(loopback.get("name", "")):
-                    return loopback
-        return info
+        if info.get("isLoopbackDevice", False):
+            return info
+        target_name = str(info.get("name", ""))
+        for loopback in p.get_loopback_device_info_generator():
+            if target_name and target_name in str(loopback.get("name", "")):
+                return loopback
+        raise RuntimeError(
+            f"Device index {device_index} ({target_name!r}) is not a WASAPI loopback device "
+            "and no matching loopback device was found"
+        )
 
     try:
-        return p.get_default_wasapi_loopback()
+        dev = p.get_default_wasapi_loopback()
+        if dev and dev.get("isLoopbackDevice", False):
+            return dev
     except Exception:
         pass
 
-    wasapi_info = p.get_host_api_info_by_type(pyaudio.paWASAPI)
-    default_out = p.get_device_info_by_index(wasapi_info["defaultOutputDevice"])
-    target_name = str(default_out.get("name", ""))
-    for loopback in p.get_loopback_device_info_generator():
-        if target_name and target_name in str(loopback.get("name", "")):
-            return loopback
+    target_name = ""
+    try:
+        wasapi_info = p.get_host_api_info_by_type(pyaudio.paWASAPI)
+        default_out = p.get_device_info_by_index(wasapi_info["defaultOutputDevice"])
+        target_name = str(default_out.get("name", ""))
+    except Exception:
+        pass
 
-    for loopback in p.get_loopback_device_info_generator():
-        return loopback
-    raise RuntimeError("No WASAPI loopback device found")
+    loopbacks = list(p.get_loopback_device_info_generator())
+    if target_name:
+        for loopback in loopbacks:
+            if target_name in str(loopback.get("name", "")):
+                return loopback
+
+    if len(loopbacks) == 1:
+        return loopbacks[0]
+
+    if not loopbacks:
+        raise RuntimeError("No WASAPI loopback device found")
+    raise RuntimeError(
+        f"Cannot uniquely determine default WASAPI loopback device (default output={target_name!r}, "
+        f"found {len(loopbacks)} loopback devices); specify --device-index explicitly"
+    )
 
 
 def _fallback_convert_pcm(
@@ -313,17 +332,31 @@ def run_bridge(
 
     buf = bytearray()
     buf_lock = threading.Lock()
+    stats_lock = threading.Lock()
+    opened_ok = False
+    callback_frames = 0
+    silence_ticks = 0
+    reopen_count = 0
+    dropped_bytes = 0
+
+    def _clear_buffer() -> None:
+        with buf_lock:
+            buf.clear()
 
     def _open_stream(p: Any) -> tuple[Any, dict[str, Any]]:
+        nonlocal callback_frames, dropped_bytes
         dev = _resolve_loopback_device(p, pyaudio, device_index)
         src_rate = max(8000, int(round(float(dev.get("defaultSampleRate", in_rate)))))
         src_channels = max(1, int(dev.get("maxInputChannels", in_channels)))
         need_convert = (src_rate != in_rate) or (src_channels != in_channels)
 
         def _callback(in_data: bytes, frame_count: int, time_info: Any, status_flags: int) -> tuple[None, int]:
+            nonlocal callback_frames, dropped_bytes
             if stop_event.is_set():
                 return (None, pyaudio.paComplete)
             if in_data:
+                with stats_lock:
+                    callback_frames += int(frame_count)
                 payload = (
                     _fallback_convert_pcm(in_data, src_rate, src_channels, in_rate, in_channels)
                     if need_convert
@@ -338,6 +371,8 @@ def run_bridge(
                             excess -= excess % align
                             if excess > 0:
                                 del buf[:excess]
+                                with stats_lock:
+                                    dropped_bytes += excess
             return (None, pyaudio.paContinue)
 
         stream = p.open(
@@ -389,6 +424,7 @@ def run_bridge(
                         except Exception:
                             pass
                         stream = None
+                    _clear_buffer()
                     last_reopen = 0.0
                 elif new_default_name and not current_default_name:
                     current_default_name = new_default_name
@@ -396,6 +432,7 @@ def run_bridge(
             if stream is None or not stream.is_active():
                 if now - last_reopen >= 1.5:
                     last_reopen = now
+                    reopen_count += 1
                     try:
                         if stream is not None:
                             try:
@@ -408,8 +445,10 @@ def run_bridge(
                                 p.terminate()
                             except Exception:
                                 pass
+                        _clear_buffer()
                         p = pyaudio.PyAudio()
                         stream, dev = _open_stream(p)
+                        opened_ok = True
                         sys.stderr.write(
                             f"INFO: WASAPI loopback opened [{dev['index']}] {dev.get('name', '')}\n"
                         )
@@ -428,6 +467,8 @@ def run_bridge(
                     buf.clear()
                 else:
                     out_chunk = silence_chunk
+                    with stats_lock:
+                        silence_ticks += 1
 
             try:
                 ff_proc.stdin.write(out_chunk)
@@ -469,6 +510,22 @@ def run_bridge(
             except Exception:
                 ff_proc.kill()
                 rc = -1
+
+    if dry_run_seconds is not None:
+        with stats_lock:
+            summary = {
+                "opened_ok": opened_ok,
+                "callback_frames": callback_frames,
+                "silence_ticks": silence_ticks,
+                "reopen_count": reopen_count,
+                "dropped_bytes": dropped_bytes,
+                "ffmpeg_rc": rc,
+            }
+        sys.stderr.write(f"STATS: {json.dumps(summary, ensure_ascii=True)}\n")
+        sys.stderr.flush()
+        if not opened_ok:
+            return 3
+
     return 0 if rc in (0, None) else rc
 
 

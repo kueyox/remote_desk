@@ -230,6 +230,119 @@
       color: #a7f3d0;
     }
     .btn.mic-on:hover:not(:disabled) { background: rgba(16, 185, 129, 0.26); }
+    .btn.ctrl-on {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.58);
+      color: #fde68a;
+    }
+    .btn.ctrl-on:hover:not(:disabled) { background: rgba(245, 158, 11, 0.3); }
+    .stream-card.control-active {
+      border-color: rgba(245, 158, 11, 0.7);
+      box-shadow: var(--shadow-win), 0 0 0 1px rgba(245, 158, 11, 0.45), 0 0 24px rgba(245, 158, 11, 0.18);
+    }
+    .stream-card.control-focused {
+      border-color: #f59e0b;
+      box-shadow: var(--shadow-win), 0 0 0 2px rgba(245, 158, 11, 0.75), 0 0 32px rgba(245, 158, 11, 0.28);
+    }
+    .hidden-active-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      cursor: pointer;
+    }
+    .hidden-active-pill:hover { background: rgba(245, 158, 11, 0.24); }
+    .control-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding: 7px 12px;
+      background: rgba(245, 158, 11, 0.08);
+      border-top: 1px solid rgba(245, 158, 11, 0.28);
+      flex-shrink: 0;
+    }
+    .ctrl-hotkeys {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .ctrl-hotkey-btn {
+      padding: 3px 7px;
+      font-size: 11px;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(15, 23, 42, 0.75);
+      color: #fef3c7;
+      cursor: pointer;
+    }
+    .ctrl-hotkey-btn:hover { background: rgba(245, 158, 11, 0.22); }
+    .ctrl-text-form {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      min-width: 190px;
+      max-width: 340px;
+    }
+    .ctrl-text-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: #06090f;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+    .ctrl-text-form input:focus { border-color: rgba(245, 158, 11, 0.7); }
+    .ctrl-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 14, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      padding: 16px;
+    }
+    .ctrl-modal {
+      width: 100%;
+      max-width: 400px;
+      background: #0f1521;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ctrl-modal h3 { margin: 0; font-size: 15px; color: var(--text); }
+    .ctrl-modal p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .ctrl-modal label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-soft); }
+    .ctrl-modal input, .ctrl-modal select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #06090f;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .ctrl-modal input:focus, .ctrl-modal select:focus { border-color: rgba(245, 158, 11, 0.7); }
+    .ctrl-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .video-wrap video:focus { outline: none; }
     .btn.danger {
       background: var(--danger-soft);
       border-color: var(--danger-border);
@@ -797,6 +910,7 @@
           <span id="host-alias-label">本机</span>
         </button>
         <span id="pill-api" class="pill"><i class="dot"></i><span id="pill-api-text">连接中…</span></span>
+        <button id="hidden-active-pill" type="button" class="hidden-active-pill hidden" title="点击停止被当前布局隐藏的活动采集"></button>
       </div>
 
       <div class="topbar-right">
@@ -903,6 +1017,7 @@
             <h2>桌面画面 + 音频</h2>
             <span id="badge-desktop" class="badge">未连接</span>
             <span id="badge-mic" class="badge">麦: 已关闭</span>
+            <span id="badge-ctrl" class="badge hidden">控: 已关闭</span>
           </div>
           <div class="card-header-right">
             <div id="desktop-quality-bar" class="quality-bar" role="group" aria-label="画质与桌面源切换"></div>
@@ -911,7 +1026,7 @@
         </div>
 
         <div class="video-wrap">
-          <video id="video-desktop" autoplay playsinline></video>
+          <video id="video-desktop" autoplay playsinline tabindex="-1"></video>
           <audio id="audio-mic" autoplay></audio>
           <div id="overlay-desktop" class="video-overlay">
             <div class="overlay-icon">
@@ -946,6 +1061,15 @@
               </svg>
               <span id="mic-btn-label">开启麦克风</span>
             </button>
+            <button id="btn-toggle-control" class="btn ghost sm" title="按需开启网页远程键鼠控制（默认关闭）">
+              <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <line x1="6" y1="8" x2="6.01" y2="8" /><line x1="10" y1="8" x2="10.01" y2="8" />
+                <line x1="14" y1="8" x2="14.01" y2="8" /><line x1="18" y1="8" x2="18.01" y2="8" />
+                <line x1="7" y1="16" x2="17" y2="16" />
+              </svg>
+              <span id="ctrl-btn-label">开启控制</span>
+            </button>
           </div>
           <div class="controls-right">
             <div class="vol-group" title="系统声音音量（自动记忆）">
@@ -973,6 +1097,22 @@
               </svg>
             </button>
           </div>
+        </div>
+        <div id="control-toolbar" class="control-toolbar hidden">
+          <div class="ctrl-hotkeys">
+            <button type="button" class="ctrl-hotkey-btn" data-hotkey="win">Win</button>
+            <button type="button" class="ctrl-hotkey-btn" data-hotkey="alt_tab">Alt+Tab</button>
+            <button type="button" class="ctrl-hotkey-btn" data-hotkey="ctrl_shift_esc">任务管理器</button>
+            <button type="button" class="ctrl-hotkey-btn" data-hotkey="win_d">Win+D</button>
+            <button type="button" class="ctrl-hotkey-btn" data-hotkey="alt_f4">Alt+F4</button>
+            <button type="button" class="ctrl-hotkey-btn" data-hotkey="ctrl_c">Ctrl+C</button>
+            <button type="button" class="ctrl-hotkey-btn" data-hotkey="ctrl_v">Ctrl+V</button>
+          </div>
+          <form id="ctrl-text-form" class="ctrl-text-form">
+            <input id="ctrl-text-input" type="text" maxlength="1024" placeholder="发送中文 / 文本到远端…" />
+            <button type="submit" class="btn sm">发送</button>
+          </form>
+          <button id="btn-ctrl-stop" type="button" class="btn danger sm">结束控制</button>
         </div>
         <div id="stats-desktop" class="stats-bar">
           <span class="stat-pill">分辨率 <b>--</b></span>
@@ -1064,6 +1204,34 @@
       </section>
     </main>
 
+    <!-- Remote Control Auth Modal -->
+    <div id="ctrl-modal" class="ctrl-modal-backdrop hidden">
+      <form id="ctrl-auth-form" class="ctrl-modal">
+        <h3>开启远程键鼠控制</h3>
+        <p>控制口令来自被控主机 <code>control.json</code>（仅缓存在当前标签页 sessionStorage，不写入 URL）。进入后先点击画面取得焦点，按 <b>Ctrl+Alt+End</b> 可随时退出。</p>
+        <label>
+          控制口令 (Token)
+          <input id="ctrl-input-token" type="password" autocomplete="off" required placeholder="输入 control.json 中的 token" />
+        </label>
+        <label>
+          WebSocket 地址（默认同源，ZeroTier 直连时可覆盖）
+          <input id="ctrl-input-ws" type="text" placeholder="wss://host/control/v1" />
+        </label>
+        <label>
+          目标屏幕索引
+          <select id="ctrl-input-display">
+            <option value="0">主屏 (0)</option>
+            <option value="1">副屏 (1)</option>
+            <option value="2">屏幕 (2)</option>
+          </select>
+        </label>
+        <div class="ctrl-modal-actions">
+          <button id="btn-ctrl-cancel" type="button" class="btn ghost sm">取消</button>
+          <button type="submit" class="btn primary sm">申请控制</button>
+        </div>
+      </form>
+    </div>
+
     <!-- Floating Dual-Tab Debug Drawer -->
     <section id="debug-drawer" class="debug-drawer hidden">
       <div class="debug-header">
@@ -1085,6 +1253,8 @@
     </section>
   </div>
 
+  <script src="rtc-session.js"></script>
+  <script src="control.js"></script>
   <script>
     (() => {
       "use strict";
@@ -1327,16 +1497,6 @@
         });
       }
 
-      function syncAutoplayPrompt() {
-        const video = $("video-desktop");
-        const audio = $("audio-mic");
-        const needsClick =
-          (desktopPlayer.active && video.paused) ||
-          (micPlayer.active && audio.paused) ||
-          (desktopPlayer.blockedAutoplay || micPlayer.blockedAutoplay);
-        $("unmute-desktop").classList.toggle("hidden", !needsClick);
-      }
-
       function captureScreenshot(videoEl, prefix) {
         if (!videoEl.videoWidth || !videoEl.videoHeight) {
           showToast("当前没有可截图的画面");
@@ -1361,6 +1521,49 @@
         }, "image/png");
       }
 
+      function syncAutoplayPrompt() {
+        const video = $("video-desktop");
+        const audio = $("audio-mic");
+        const needsClick =
+          Boolean(desktopPlayer && desktopPlayer.blockedAutoplay) ||
+          Boolean(micPlayer && micPlayer.blockedAutoplay);
+        $("unmute-desktop").classList.toggle("hidden", !needsClick);
+      }
+
+      function updateConnectAllButton() {
+        const btn = $("btn-connect-all");
+        const label =
+          currentLayout === "desktop" ? "连接桌面"
+            : currentLayout === "camera" ? "连接摄像头"
+              : "一键连接";
+        btn.innerHTML =
+          '<svg class="ico ico-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>' +
+          label;
+        btn.title =
+          currentLayout === "desktop" ? "仅连接桌面画面与系统声音"
+            : currentLayout === "camera" ? "仅连接摄像头画面"
+              : "连接桌面与摄像头（麦克风需单独开启）";
+      }
+
+      function updateHiddenActiveBadge() {
+        const pill = $("hidden-active-pill");
+        if (!pill || !desktopPlayer || !micPlayer || !cameraPlayer) return;
+        const hiddenItems = [];
+        if (currentLayout === "camera") {
+          if (desktopPlayer.active) hiddenItems.push("桌面");
+          if (micPlayer.active) hiddenItems.push("麦");
+        } else if (currentLayout === "desktop") {
+          if (cameraPlayer.active) hiddenItems.push("摄像头");
+        }
+        if (hiddenItems.length === 0) {
+          pill.classList.add("hidden");
+          pill.textContent = "";
+          return;
+        }
+        pill.classList.remove("hidden");
+        pill.textContent = `后台采集中: ${hiddenItems.join("、")} (点此停止)`;
+      }
+
       class Go2RtcVideoPlayer {
         constructor(id, streamName, options = { video: true, audio: false }) {
           this.id = id;
@@ -1374,36 +1577,73 @@
           this.statsEl = $(`stats-${id}`);
           this.connectBtn = $(`btn-connect-${id}`);
           this.disconnectBtn = $(`btn-disconnect-${id}`);
-          this.pc = null;
-          this.statsTimer = null;
-          this.reconnectTimer = null;
-          this.retryCount = 0;
-          this.wantConnected = false;
-          this.prevBytes = 0;
-          this.prevTs = 0;
           this.active = false;
           this.blockedAutoplay = false;
+
+          this.session = new RtcSession({
+            streamName,
+            video: Boolean(options.video),
+            audio: Boolean(options.audio),
+            reconnectDelays: RECONNECT_DELAYS,
+            onState: (st) => this._handleState(st),
+            onTrack: (_track, stream) => {
+              this.videoEl.srcObject = stream;
+              this.tryPlay();
+            },
+            onStats: (info) => {
+              const res = info.width && info.height ? `${info.width}×${info.height}` : "--";
+              const rtt = info.rttMs != null ? `${info.rttMs}ms` : "--";
+              setStatsPills(this.statsEl, res, info.fps || "--", info.kbps ? `${info.kbps} kbps` : "--", rtt);
+            },
+          });
         }
 
-        clearReconnect() {
-          if (this.reconnectTimer) {
-            clearTimeout(this.reconnectTimer);
-            this.reconnectTimer = null;
-          }
+        get wantConnected() {
+          return this.session.wantConnected;
         }
 
-        scheduleReconnect(reason) {
-          if (!this.wantConnected) return;
-          if (this.retryCount >= RECONNECT_DELAYS.length) {
-            this.setState("error", "重连失败", "已达到最大重试次数", `${reason}，请检查网络或点击「连接观看」重试`);
-            return;
+        _handleState(st) {
+          this.active = this.session.active;
+          if (st.kind === "connecting") {
+            this.connectBtn.disabled = true;
+            const srcLabel = this.id === "desktop" ? `（${DESKTOP_LABELS[st.streamName] || st.streamName}）` : "";
+            this.setState("connecting", "连接中", `正在唤醒 go2rtc 推流${srcLabel}…`, "首次启动 FFmpeg 通常需要 1~3 秒");
+          } else if (st.kind === "connected") {
+            this.connectBtn.disabled = false;
+            this.setState("connected", "已连接");
+          } else if (st.kind === "reconnecting") {
+            this.connectBtn.disabled = false;
+            this.setState(
+              "connecting",
+              `重连 ${st.retryCount}/${st.maxRetries}`,
+              `连接中断，${st.delaySec} 秒后自动重连…`,
+              st.reason
+            );
+          } else if (st.kind === "error") {
+            this.connectBtn.disabled = false;
+            this.blockedAutoplay = false;
+            this.videoEl.srcObject = null;
+            if (this.id === "desktop" && typeof stopControlIfActive === "function") {
+              stopControlIfActive("桌面连接中断，已释放控制");
+            }
+            const title = st.exhausted ? "已达到最大重试次数" : "连接失败";
+            const sub = st.exhausted ? `${st.reason}，请检查网络或点击「连接观看」重试` : st.reason;
+            this.setState("error", st.exhausted ? "重连失败" : "失败", title, sub);
+          } else if (st.kind === "idle") {
+            this.connectBtn.disabled = false;
+            this.blockedAutoplay = false;
+            this.videoEl.srcObject = null;
+            if (!this._keepOverlay) {
+              const t = this.id === "desktop" ? "桌面画面未连接" : "摄像头未连接";
+              const s = this.id === "desktop"
+                ? "点击下方按钮按需启动桌面与系统声音，断线自动重连，双击画面全屏"
+                : "纯视频独立窗口；断开后自动停止推流并熄灭指示灯";
+              this.setState("idle", "未连接", t, s);
+            }
+            this._keepOverlay = false;
           }
-          const delaySec = RECONNECT_DELAYS[this.retryCount++];
-          this.setState("connecting", `重连 ${this.retryCount}/${RECONNECT_DELAYS.length}`, `连接中断，${delaySec} 秒后自动重连…`, reason);
-          this.clearReconnect();
-          this.reconnectTimer = setTimeout(() => {
-            if (this.wantConnected) this.connect(true);
-          }, delaySec * 1000);
+          if (this.id === "desktop") syncAutoplayPrompt();
+          updateHiddenActiveBadge();
         }
 
         setState(kind, label, overlayTitle, overlaySub) {
@@ -1423,83 +1663,22 @@
 
         async switchStream(newName) {
           if (this.streamName === newName) return;
+          if (this.id === "desktop" && typeof stopControlIfActive === "function") {
+            stopControlIfActive("已切换桌面源，已释放控制");
+          }
           this.streamName = newName;
           refreshMetaLabels();
           if (this.wantConnected || this.active) {
             showToast(`正在切换至「${DESKTOP_LABELS[newName] || newName}」…`);
-            await this.connect(false);
           }
+          await this.session.switchStream(newName);
         }
 
         async connect(isRetry = false) {
-          this.clearReconnect();
-          if (!isRetry) this.retryCount = 0;
-          this.wantConnected = true;
-          this._closePc();
-          this.active = true;
           this.blockedAutoplay = false;
-          this.connectBtn.disabled = true;
-          const srcLabel = this.id === "desktop" ? `（${DESKTOP_LABELS[this.streamName] || this.streamName}）` : "";
-          this.setState("connecting", "连接中", `正在唤醒 go2rtc 推流${srcLabel}…`, "首次启动 FFmpeg 通常需要 1~3 秒");
-
-          const pc = new RTCPeerConnection({ iceServers: [] });
-          this.pc = pc;
-          if (this.options.video) pc.addTransceiver("video", { direction: "recvonly" });
-          if (this.options.audio) pc.addTransceiver("audio", { direction: "recvonly" });
-
-          const stream = new MediaStream();
-          this.videoEl.srcObject = stream;
-
-          pc.ontrack = (ev) => {
-            if (ev.track && !stream.getTracks().includes(ev.track)) {
-              stream.addTrack(ev.track);
-            }
-            this.tryPlay();
-          };
-
-          pc.onconnectionstatechange = () => {
-            if (this.pc !== pc) return;
-            const st = pc.connectionState;
-            if (st === "connected") {
-              this.retryCount = 0;
-              this.clearReconnect();
-              this.setState("connected", "已连接");
-            } else if (st === "failed" || st === "disconnected") {
-              this.scheduleReconnect(`WebRTC 状态: ${st}`);
-            }
-          };
-
-          try {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            await waitIceGathering(pc, 800);
-
-            const resp = await fetch(`/api/webrtc?src=${encodeURIComponent(this.streamName)}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/sdp" },
-              body: pc.localDescription.sdp,
-            });
-            if (!resp.ok) {
-              const errText = await resp.text();
-              throw new Error(errText || `HTTP ${resp.status}`);
-            }
-
-            const answerSdp = await resp.text();
-            if (this.pc !== pc) return;
-            await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
-            this.startStats();
-          } catch (err) {
-            if (this.pc !== pc) return;
-            this._closePc();
-            if (this.wantConnected && isRetry) {
-              this.scheduleReconnect(err.message || String(err));
-            } else {
-              this.wantConnected = false;
-              this.setState("error", "失败", "连接失败", err.message || String(err));
-            }
-          } finally {
-            this.connectBtn.disabled = false;
-          }
+          if (this.id === "desktop") syncAutoplayPrompt();
+          await this.session.connect(isRetry);
+          this.connectBtn.disabled = false;
         }
 
         async tryPlay() {
@@ -1507,7 +1686,7 @@
             await this.videoEl.play();
             this.blockedAutoplay = false;
           } catch {
-            if (this.options.audio) {
+            if (this.options.audio && !this.videoEl.muted) {
               this.videoEl.muted = true;
               updateSysMuteIcon(true);
               this.blockedAutoplay = true;
@@ -1517,73 +1696,12 @@
           if (this.id === "desktop") syncAutoplayPrompt();
         }
 
-        startStats() {
-          this.stopStats();
-          this.prevBytes = 0;
-          this.prevTs = 0;
-          this.statsTimer = setInterval(async () => {
-            if (!this.pc) return;
-            try {
-              const stats = await this.pc.getStats();
-              let width = 0, height = 0, fps = 0, bytes = 0, ts = 0, rttMs = null;
-              stats.forEach((r) => {
-                if (r.type === "inbound-rtp" && r.kind === "video") {
-                  width = r.frameWidth || width;
-                  height = r.frameHeight || height;
-                  fps = Math.round(r.framesPerSecond || 0);
-                  bytes = r.bytesReceived || 0;
-                  ts = r.timestamp || 0;
-                }
-                if (r.type === "candidate-pair" && r.state === "succeeded" && r.currentRoundTripTime != null) {
-                  rttMs = Math.round(r.currentRoundTripTime * 1000);
-                }
-              });
-              let kbps = 0;
-              if (this.prevTs > 0 && ts > this.prevTs && bytes >= this.prevBytes) {
-                kbps = Math.round(((bytes - this.prevBytes) * 8) / (ts - this.prevTs));
-              }
-              this.prevBytes = bytes;
-              this.prevTs = ts;
-              const res = width && height ? `${width}×${height}` : "--";
-              const rtt = rttMs != null ? `${rttMs}ms` : "--";
-              setStatsPills(this.statsEl, res, fps || "--", kbps ? `${kbps} kbps` : "--", rtt);
-            } catch {}
-          }, 1500);
-        }
-
-        stopStats() {
-          if (this.statsTimer) {
-            clearInterval(this.statsTimer);
-            this.statsTimer = null;
-          }
-          setStatsPills(this.statsEl, "--", "--", "--", "--");
-        }
-
-        _closePc() {
-          this.active = false;
-          this.blockedAutoplay = false;
-          this.stopStats();
-          if (this.pc) {
-            const old = this.pc;
-            this.pc = null;
-            try { old.close(); } catch {}
-          }
-          this.videoEl.srcObject = null;
-          if (this.id === "desktop") syncAutoplayPrompt();
-        }
-
         disconnect(keepOverlay = false) {
-          this.wantConnected = false;
-          this.retryCount = 0;
-          this.clearReconnect();
-          this._closePc();
-          if (!keepOverlay) {
-            const t = this.id === "desktop" ? "桌面画面未连接" : "摄像头未连接";
-            const s = this.id === "desktop"
-              ? "点击下方按钮按需启动桌面与系统声音，断线自动重连，双击画面全屏"
-              : "纯视频独立窗口；断开后自动停止推流并熄灭指示灯";
-            this.setState("idle", "未连接", t, s);
+          if (this.id === "desktop" && typeof stopControlIfActive === "function") {
+            stopControlIfActive("桌面已断开，已释放控制");
           }
+          this._keepOverlay = keepOverlay;
+          this.session.disconnect();
         }
       }
 
@@ -1594,33 +1712,54 @@
           this.badgeEl = $("badge-mic");
           this.toggleBtn = $("btn-toggle-mic");
           this.labelEl = $("mic-btn-label");
-          this.pc = null;
-          this.reconnectTimer = null;
-          this.retryCount = 0;
-          this.wantConnected = false;
           this.active = false;
           this.blockedAutoplay = false;
+
+          this.session = new RtcSession({
+            streamName: name,
+            video: false,
+            audio: true,
+            reconnectDelays: RECONNECT_DELAYS,
+            onState: (st) => this._handleState(st),
+            onTrack: (_track, stream) => {
+              this.audioEl.srcObject = stream;
+              this.tryPlay();
+            },
+          });
         }
 
-        clearReconnect() {
-          if (this.reconnectTimer) {
-            clearTimeout(this.reconnectTimer);
-            this.reconnectTimer = null;
-          }
+        get wantConnected() {
+          return this.session.wantConnected;
         }
 
-        scheduleReconnect() {
-          if (!this.wantConnected) return;
-          if (this.retryCount >= RECONNECT_DELAYS.length) {
-            this.setBadge("麦: 重连失败", "err");
-            return;
+        _handleState(st) {
+          this.active = this.session.active;
+          if (st.kind === "connecting") {
+            this.toggleBtn.disabled = true;
+            this.setBadge("麦: 连接中", "warn");
+          } else if (st.kind === "connected") {
+            this.toggleBtn.disabled = false;
+            this.setBadge("麦: 已开启", "on");
+            this.setButton(true);
+          } else if (st.kind === "reconnecting") {
+            this.toggleBtn.disabled = false;
+            this.setBadge(`麦: ${st.delaySec}s后重连`, "warn");
+          } else if (st.kind === "error") {
+            this.toggleBtn.disabled = false;
+            this.blockedAutoplay = false;
+            this.audioEl.srcObject = null;
+            this.setBadge(st.exhausted ? "麦: 重连失败" : "麦: 连接失败", "err");
+            this.badgeEl.title = st.reason || "";
+            this.setButton(false);
+          } else if (st.kind === "idle") {
+            this.toggleBtn.disabled = false;
+            this.blockedAutoplay = false;
+            this.audioEl.srcObject = null;
+            this.setBadge("麦: 已关闭");
+            this.setButton(false);
           }
-          const delaySec = RECONNECT_DELAYS[this.retryCount++];
-          this.setBadge(`麦: ${delaySec}s后重连`, "warn");
-          this.clearReconnect();
-          this.reconnectTimer = setTimeout(() => {
-            if (this.wantConnected) this.connect(true);
-          }, delaySec * 1000);
+          syncAutoplayPrompt();
+          updateHiddenActiveBadge();
         }
 
         setBadge(text, cls = "") {
@@ -1633,75 +1772,10 @@
         }
 
         async connect(isRetry = false) {
-          this.clearReconnect();
-          if (!isRetry) this.retryCount = 0;
-          this.wantConnected = true;
-          this._closePc();
-          this.active = true;
           this.blockedAutoplay = false;
-          this.toggleBtn.disabled = true;
-          this.setBadge("麦: 连接中", "warn");
-
-          const pc = new RTCPeerConnection({ iceServers: [] });
-          this.pc = pc;
-          pc.addTransceiver("audio", { direction: "recvonly" });
-
-          const stream = new MediaStream();
-          this.audioEl.srcObject = stream;
-
-          pc.ontrack = (ev) => {
-            if (ev.track && !stream.getTracks().includes(ev.track)) {
-              stream.addTrack(ev.track);
-            }
-            this.tryPlay();
-          };
-
-          pc.onconnectionstatechange = () => {
-            if (this.pc !== pc) return;
-            const st = pc.connectionState;
-            if (st === "connected") {
-              this.retryCount = 0;
-              this.clearReconnect();
-              this.setBadge("麦: 已开启", "on");
-              this.setButton(true);
-            } else if (st === "failed" || st === "disconnected") {
-              this.scheduleReconnect();
-            }
-          };
-
-          try {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            await waitIceGathering(pc, 800);
-
-            const resp = await fetch(`/api/webrtc?src=${encodeURIComponent(this.name)}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/sdp" },
-              body: pc.localDescription.sdp,
-            });
-            if (!resp.ok) {
-              const errText = await resp.text();
-              throw new Error(errText || `HTTP ${resp.status}`);
-            }
-
-            const answerSdp = await resp.text();
-            if (this.pc !== pc) return;
-            await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
-            this.setButton(true);
-          } catch (err) {
-            if (this.pc !== pc) return;
-            this._closePc();
-            if (this.wantConnected && isRetry) {
-              this.scheduleReconnect();
-            } else {
-              this.wantConnected = false;
-              this.setBadge("麦: 连接失败", "err");
-              this.badgeEl.title = err.message || String(err);
-              this.setButton(false);
-            }
-          } finally {
-            this.toggleBtn.disabled = false;
-          }
+          syncAutoplayPrompt();
+          await this.session.connect(isRetry);
+          this.toggleBtn.disabled = false;
         }
 
         async tryPlay() {
@@ -1714,25 +1788,8 @@
           syncAutoplayPrompt();
         }
 
-        _closePc() {
-          this.active = false;
-          this.blockedAutoplay = false;
-          if (this.pc) {
-            const old = this.pc;
-            this.pc = null;
-            try { old.close(); } catch {}
-          }
-          this.audioEl.srcObject = null;
-          syncAutoplayPrompt();
-        }
-
         disconnect() {
-          this.wantConnected = false;
-          this.retryCount = 0;
-          this.clearReconnect();
-          this._closePc();
-          this.setBadge("麦: 已关闭");
-          this.setButton(false);
+          this.session.disconnect();
         }
 
         toggle() {
@@ -2067,7 +2124,20 @@
           currentLayout = btn.dataset.layout;
           stageEl.className = `stage layout-${currentLayout}`;
           applyLayoutRects(currentLayout, false);
+          updateConnectAllButton();
+          updateHiddenActiveBadge();
         });
+      });
+
+      $("hidden-active-pill").addEventListener("click", () => {
+        if (currentLayout === "camera") {
+          desktopPlayer.disconnect(false);
+          micPlayer.disconnect();
+          showToast("已停止后台采集的桌面与麦克风");
+        } else if (currentLayout === "desktop") {
+          cameraPlayer.disconnect(false);
+          showToast("已停止后台采集的摄像头");
+        }
       });
 
       $("btn-reset-layout").addEventListener("click", () => {
@@ -2077,10 +2147,17 @@
         showToast("已恢复当前模式默认窗口布局");
       });
       $("btn-connect-all").addEventListener("click", () => {
-        desktopPlayer.connect(false);
-        cameraPlayer.connect(false);
+        if (currentLayout === "desktop") {
+          desktopPlayer.connect(false);
+        } else if (currentLayout === "camera") {
+          cameraPlayer.connect(false);
+        } else {
+          desktopPlayer.connect(false);
+          cameraPlayer.connect(false);
+        }
       });
       $("btn-disconnect-all").addEventListener("click", () => {
+        stopControlIfActive();
         desktopPlayer.disconnect(false);
         micPlayer.disconnect();
         cameraPlayer.disconnect(false);
@@ -2176,16 +2253,16 @@
         updateMicMuteIcon(micAudio.muted);
       });
 
-      /* Autoplay unlock */
+      /* Autoplay unlock: only resume tracks that were blocked by autoplay, keeping user mute prefs */
       $("unmute-desktop").addEventListener("click", () => {
-        if (desktopPlayer.active) {
+        if (desktopPlayer.blockedAutoplay) {
           sysVideo.muted = false;
           audioPrefs.sysMuted = false;
           sysVideo.play().catch(() => {});
           updateSysMuteIcon(false);
           desktopPlayer.blockedAutoplay = false;
         }
-        if (micPlayer.active) {
+        if (micPlayer.blockedAutoplay) {
           micAudio.muted = false;
           audioPrefs.micMuted = false;
           micAudio.play().catch(() => {});
@@ -2196,13 +2273,97 @@
         syncAutoplayPrompt();
       });
 
+      /* Branch B Web Remote Control */
+      const ctrlBtn = $("btn-toggle-control");
+      const ctrlBtnLabel = $("ctrl-btn-label");
+      const ctrlBadge = $("badge-ctrl");
+      const ctrlToolbar = $("control-toolbar");
+      const ctrlModal = $("ctrl-modal");
+      const ctrlTextForm = $("ctrl-text-form");
+      const ctrlTextInput = $("ctrl-text-input");
+
+      const controlClient = new RemoteControlClient({
+        videoEl: $("video-desktop"),
+        cardEl: $("card-desktop"),
+        onToast: showToast,
+        onStateChange: (st) => {
+          if (st.kind === "active") {
+            ctrlBtn.className = "btn ctrl-on sm";
+            ctrlBtnLabel.textContent = "结束控制";
+            ctrlBadge.classList.remove("hidden");
+            ctrlBadge.className = "badge warn";
+            ctrlBadge.textContent = st.focused ? "控: 控制中" : "控: 待聚焦";
+            ctrlToolbar.classList.remove("hidden");
+            ctrlTextForm.classList.toggle("hidden", !st.allowText);
+          } else if (st.kind === "connecting") {
+            ctrlBtn.className = "btn ghost sm";
+            ctrlBtnLabel.textContent = "连接控制中";
+            ctrlBadge.classList.remove("hidden");
+            ctrlBadge.className = "badge warn";
+            ctrlBadge.textContent = "控: 连接中";
+          } else {
+            ctrlBtn.className = "btn ghost sm";
+            ctrlBtnLabel.textContent = "开启控制";
+            ctrlBadge.classList.add("hidden");
+            ctrlToolbar.classList.add("hidden");
+          }
+        },
+      });
+
+      function stopControlIfActive(notice) {
+        if (controlClient.active || controlClient.ws) {
+          controlClient.stop(notice);
+        }
+      }
+
+      ctrlBtn.addEventListener("click", () => {
+        if (controlClient.active || controlClient.ws) {
+          controlClient.stop("已结束控制");
+          return;
+        }
+        if (!desktopPlayer.active) {
+          showToast("请先连接桌面画面，再开启远程控制");
+          return;
+        }
+        $("ctrl-input-token").value = controlClient.getSavedToken();
+        $("ctrl-input-ws").value = controlClient.getSavedWsUrl();
+        $("ctrl-input-display").value = desktopPlayer.streamName === "desktop2" ? "1" : "0";
+        ctrlModal.classList.remove("hidden");
+        $("ctrl-input-token").focus();
+      });
+
+      $("btn-ctrl-cancel").addEventListener("click", () => ctrlModal.classList.add("hidden"));
+      $("ctrl-auth-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const token = $("ctrl-input-token").value.trim();
+        const wsUrl = $("ctrl-input-ws").value.trim();
+        const displayIdx = parseInt($("ctrl-input-display").value, 10) || 0;
+        if (!token) return;
+        ctrlModal.classList.add("hidden");
+        controlClient.start(token, wsUrl, displayIdx);
+      });
+
+      $("btn-ctrl-stop").addEventListener("click", () => controlClient.stop("已结束控制"));
+      ctrlToolbar.querySelectorAll(".ctrl-hotkey-btn").forEach((btn) => {
+        btn.addEventListener("click", () => controlClient.sendHotkey(btn.dataset.hotkey));
+      });
+      ctrlTextForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = ctrlTextInput.value;
+        if (!text) return;
+        if (controlClient.sendText(text)) {
+          ctrlTextInput.value = "";
+          showToast("已发送文本到远端");
+        }
+      });
+
       /* Camera Controls */
       $("btn-connect-camera").addEventListener("click", () => cameraPlayer.connect(false));
       $("btn-overlay-connect-camera").addEventListener("click", () => cameraPlayer.connect(false));
       $("btn-disconnect-camera").addEventListener("click", () => cameraPlayer.disconnect(false));
       $("btn-shot-camera").addEventListener("click", () => captureScreenshot($("video-camera"), "camera"));
 
-      /* Fullscreen button + double-click video fullscreen */
+      /* Fullscreen button + double-click video fullscreen (disabled on desktop during remote control) */
       ["desktop", "camera"].forEach((name) => {
         const wrap = $(`card-${name}`).querySelector(".video-wrap");
         const toggleFs = () => {
@@ -2210,16 +2371,23 @@
           else wrap.requestFullscreen().catch(() => {});
         };
         $(`btn-fs-${name}`).addEventListener("click", toggleFs);
-        $(`video-${name}`).addEventListener("dblclick", toggleFs);
+        $(`video-${name}`).addEventListener("dblclick", () => {
+          if (name === "desktop" && controlClient.active) return;
+          toggleFs();
+        });
       });
 
-      window.addEventListener("beforeunload", () => {
+      const cleanupAll = () => {
+        stopControlIfActive();
         desktopPlayer.disconnect(true);
         micPlayer.disconnect();
         cameraPlayer.disconnect(true);
-      });
+      };
+      window.addEventListener("beforeunload", cleanupAll);
+      window.addEventListener("pagehide", cleanupAll);
 
       /* Init */
+      updateConnectAllButton();
       applyLayoutRects(currentLayout, false);
       pollApi();
       setInterval(() => {
