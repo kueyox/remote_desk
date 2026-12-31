@@ -102,8 +102,11 @@ if ([string]::IsNullOrWhiteSpace($cfg.token) -or $cfg.token -eq 'change-this-con
 }
 
 Push-Location $RootDir
+$PrevEap = $ErrorActionPreference
 try {
+    $ErrorActionPreference = 'Continue'
     & $VenvPython $AgentScript --config $ConfigPath
 } finally {
+    $ErrorActionPreference = $PrevEap
     Pop-Location
 }

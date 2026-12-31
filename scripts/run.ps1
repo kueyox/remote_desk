@@ -57,8 +57,11 @@ Write-Host "Press Ctrl+C to stop go2rtc." -ForegroundColor Yellow
 Write-Host ""
 
 Push-Location $RootDir
+$PrevEap = $ErrorActionPreference
 try {
+    $ErrorActionPreference = 'Continue'
     & $Go2RtcExe -config $ConfigPath
 } finally {
+    $ErrorActionPreference = $PrevEap
     Pop-Location
 }

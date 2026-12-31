@@ -92,15 +92,36 @@ if (-not (Test-Path $VenvPython)) {
     $SysPython = Get-Command python -ErrorAction SilentlyContinue
     if (-not $SysPython) { throw "Python 3.10+ not found in PATH." }
     Write-Host "[1/4] Creating Python virtual environment (.venv)..." -ForegroundColor Cyan
-    & $SysPython.Source -m venv $VenvDir
-    if ($LASTEXITCODE -ne 0) { throw "Failed to create venv (exit $LASTEXITCODE)." }
+    $PrevEap = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & $SysPython.Source -m venv $VenvDir
+        $VenvRc = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $PrevEap
+    }
+    if ($VenvRc -ne 0) { throw "Failed to create venv (exit $VenvRc)." }
 }
 
-& $VenvPython -c "import pyaudiowpatch, aiohttp" 2>$null
-if ($LASTEXITCODE -ne 0) {
+$PrevEap = $ErrorActionPreference
+try {
+    $ErrorActionPreference = 'Continue'
+    & $VenvPython -c "import importlib.util, sys; sys.exit(0 if all(importlib.util.find_spec(m) for m in ('pyaudiowpatch', 'aiohttp')) else 1)"
+    $DepRc = $LASTEXITCODE
+} finally {
+    $ErrorActionPreference = $PrevEap
+}
+if ($DepRc -ne 0) {
     Write-Host "[1/4] Installing Python dependencies from requirements.txt..." -ForegroundColor Cyan
-    & $VenvPython -m pip install -r $ReqFile
-    if ($LASTEXITCODE -ne 0) { throw "Failed to install Python dependencies (exit $LASTEXITCODE)." }
+    $PrevEap = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & $VenvPython -m pip install -r $ReqFile
+        $PipRc = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $PrevEap
+    }
+    if ($PipRc -ne 0) { throw "Failed to install Python dependencies (exit $PipRc)." }
 } else {
     Write-Host "[1/4] Reusing existing .venv (pyaudiowpatch + aiohttp OK)." -ForegroundColor Green
 }
@@ -170,10 +191,13 @@ if (-not (Test-Path $ProbeScript)) {
 
 $ProbeJson = $null
 Push-Location $RootDir
+$PrevEap = $ErrorActionPreference
 try {
+    $ErrorActionPreference = 'Continue'
     $RawProbe = & $VenvPython $ProbeScript
     $ProbeRc = $LASTEXITCODE
 } finally {
+    $ErrorActionPreference = $PrevEap
     Pop-Location
 }
 

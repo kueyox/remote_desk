@@ -106,7 +106,13 @@ if ($LegacySvc) {
         Stop-Service -Name 'RemoteDeskCore' -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 2
     }
-    & sc.exe delete 'RemoteDeskCore' | Out-Null
+    $PrevEap = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & sc.exe delete 'RemoteDeskCore' | Out-Null
+    } finally {
+        $ErrorActionPreference = $PrevEap
+    }
 }
 
 # 1. Configure Windows Firewall rules FIRST (restricted by -RemoteAddress)
@@ -142,7 +148,13 @@ if ($DisableSleep) {
     New-Item -ItemType Directory -Force -Path $LogsDir | Out-Null
     $GetAcMinutes = {
         param([string]$SubGroup, [string]$Setting)
-        $out = & powercfg /q SCHEME_CURRENT $SubGroup $Setting 2>$null
+        $PrevEap = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $out = & powercfg /q SCHEME_CURRENT $SubGroup $Setting 2>$null
+        } finally {
+            $ErrorActionPreference = $PrevEap
+        }
         foreach ($ln in $out) {
             if ($ln -match '0x([0-9a-fA-F]+)\s*$') {
                 $sec = [Convert]::ToInt32($Matches[1], 16)
@@ -164,8 +176,14 @@ if ($DisableSleep) {
         Write-Host "Backed up previous AC power timeouts to $PowerBackupPath" -ForegroundColor Green
     }
     Write-Host "Disabling AC sleep/hibernate for unattended remote access..." -ForegroundColor Cyan
-    & powercfg /change standby-timeout-ac 0
-    & powercfg /change hibernate-timeout-ac 0
+    $PrevEap = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & powercfg /change standby-timeout-ac 0
+        & powercfg /change hibernate-timeout-ac 0
+    } finally {
+        $ErrorActionPreference = $PrevEap
+    }
 }
 
 # 3. Register and start go2rtc Scheduled Task (Session 1 Interactive)

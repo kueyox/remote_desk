@@ -98,13 +98,19 @@ if ($TsCmd) {
 if ($RestoreSleep) {
     if (Test-Path $PowerBackupPath) {
         $backup = Get-Content -Path $PowerBackupPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($null -ne $backup.standby_ac_minutes) {
-            & powercfg /change standby-timeout-ac $backup.standby_ac_minutes
-            Write-Host "Restored AC standby timeout to $($backup.standby_ac_minutes) min." -ForegroundColor Green
-        }
-        if ($null -ne $backup.hibernate_ac_minutes) {
-            & powercfg /change hibernate-timeout-ac $backup.hibernate_ac_minutes
-            Write-Host "Restored AC hibernate timeout to $($backup.hibernate_ac_minutes) min." -ForegroundColor Green
+        $PrevEap = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            if ($null -ne $backup.standby_ac_minutes) {
+                & powercfg /change standby-timeout-ac $backup.standby_ac_minutes
+                Write-Host "Restored AC standby timeout to $($backup.standby_ac_minutes) min." -ForegroundColor Green
+            }
+            if ($null -ne $backup.hibernate_ac_minutes) {
+                & powercfg /change hibernate-timeout-ac $backup.hibernate_ac_minutes
+                Write-Host "Restored AC hibernate timeout to $($backup.hibernate_ac_minutes) min." -ForegroundColor Green
+            }
+        } finally {
+            $ErrorActionPreference = $PrevEap
         }
     } else {
         Write-Host "WARN: Power backup file not found at $PowerBackupPath; skipping sleep restore." -ForegroundColor Yellow
