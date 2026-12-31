@@ -1520,18 +1520,23 @@
               } catch (_err) {}
             });
           }
-          el.srcObject = null;
-          el.removeAttribute("src");
-          if (typeof el.load === "function") el.load();
+          if (el.srcObject !== null) el.srcObject = null;
         } catch (_err) {}
       }
 
       function syncAutoplayPrompt() {
         const video = $("video-desktop");
-        const audio = $("audio-mic");
         const needsClick =
           Boolean(desktopPlayer && desktopPlayer.blockedAutoplay) ||
-          Boolean(micPlayer && micPlayer.blockedAutoplay);
+          Boolean(micPlayer && micPlayer.blockedAutoplay) ||
+          Boolean(
+            desktopPlayer &&
+            desktopPlayer.session &&
+            desktopPlayer.session.connected &&
+            video &&
+            video.srcObject &&
+            video.paused
+          );
         $("unmute-desktop").classList.toggle("hidden", !needsClick);
       }
 
@@ -1584,6 +1589,16 @@
           this.disconnectBtn = $(`btn-disconnect-${id}`);
           this.active = false;
           this.blockedAutoplay = false;
+          this._playRetryTimer = null;
+
+          this.videoEl.addEventListener("loadeddata", () => {
+            if (this.active && this.videoEl.srcObject && this.videoEl.paused) {
+              this.tryPlay();
+            }
+          });
+          this.videoEl.addEventListener("playing", () => {
+            if (this.id === "desktop") syncAutoplayPrompt();
+          });
 
           this.session = new RtcSession({
             streamName,
@@ -1592,7 +1607,9 @@
             reconnectDelays: RECONNECT_DELAYS,
             onState: (st) => this._handleState(st),
             onTrack: (_track, stream) => {
-              this.videoEl.srcObject = stream;
+              if (this.videoEl.srcObject !== stream) {
+                this.videoEl.srcObject = stream;
+              }
               this.tryPlay();
             },
             onStats: (info) => {
@@ -1616,6 +1633,9 @@
           } else if (st.kind === "connected") {
             this.connectBtn.disabled = false;
             this.setState("connected", "已连接");
+            if (this.videoEl.srcObject && this.videoEl.paused) {
+              this.tryPlay();
+            }
           } else if (st.kind === "reconnecting") {
             this.connectBtn.disabled = false;
             this.setState(
@@ -1681,33 +1701,57 @@
 
         async connect(isRetry = false) {
           this.blockedAutoplay = false;
+          if (this._playRetryTimer) {
+            clearTimeout(this._playRetryTimer);
+            this._playRetryTimer = null;
+          }
+          releaseMediaElement(this.videoEl);
           if (this.id === "desktop") syncAutoplayPrompt();
           await this.session.connect(isRetry);
           this.connectBtn.disabled = false;
         }
 
-        async tryPlay() {
+        async tryPlay(isAbortRetry = false) {
+          if (!this.active || !this.videoEl.srcObject) return;
           try {
             await this.videoEl.play();
             this.blockedAutoplay = false;
-          } catch {
-            if (this.options.audio && !this.videoEl.muted) {
+          } catch (err) {
+            const name = err && err.name ? err.name : "";
+            if (name === "AbortError") {
+              if (!isAbortRetry && this.active) {
+                if (this._playRetryTimer) clearTimeout(this._playRetryTimer);
+                this._playRetryTimer = setTimeout(() => {
+                  this._playRetryTimer = null;
+                  if (this.active && this.videoEl.srcObject && this.videoEl.paused) {
+                    this.tryPlay(true);
+                  }
+                }, 60);
+              }
+              return;
+            }
+            if (name === "NotAllowedError" && this.options.audio && !this.videoEl.muted) {
               this.videoEl.muted = true;
               updateSysMuteIcon(true);
               this.blockedAutoplay = true;
+              this.videoEl.play().catch(() => {});
+            } else if (!this.videoEl.paused) {
+              this.blockedAutoplay = false;
             }
-            this.videoEl.play().catch(() => {});
           }
           if (this.id === "desktop") syncAutoplayPrompt();
         }
 
         disconnect(keepOverlay = false) {
+          if (this._playRetryTimer) {
+            clearTimeout(this._playRetryTimer);
+            this._playRetryTimer = null;
+          }
           if (this.id === "desktop" && typeof stopControlIfActive === "function") {
             stopControlIfActive("桌面已断开，已释放控制");
           }
           this._keepOverlay = keepOverlay;
           this.session.disconnect();
-          releaseMediaElement(this.videoEl);
         }
       }
 
@@ -1720,6 +1764,7 @@
           this.labelEl = $("mic-btn-label");
           this.active = false;
           this.blockedAutoplay = false;
+          this._playRetryTimer = null;
 
           this.session = new RtcSession({
             streamName: name,
@@ -1728,7 +1773,9 @@
             reconnectDelays: RECONNECT_DELAYS,
             onState: (st) => this._handleState(st),
             onTrack: (_track, stream) => {
-              this.audioEl.srcObject = stream;
+              if (this.audioEl.srcObject !== stream) {
+                this.audioEl.srcObject = stream;
+              }
               this.tryPlay();
             },
           });
@@ -1747,6 +1794,9 @@
             this.toggleBtn.disabled = false;
             this.setBadge("麦: 已开启", "on");
             this.setButton(true);
+            if (this.audioEl.srcObject && this.audioEl.paused) {
+              this.tryPlay();
+            }
           } else if (st.kind === "reconnecting") {
             this.toggleBtn.disabled = false;
             this.setBadge(`麦: ${st.delaySec}s后重连`, "warn");
@@ -1779,24 +1829,48 @@
 
         async connect(isRetry = false) {
           this.blockedAutoplay = false;
+          if (this._playRetryTimer) {
+            clearTimeout(this._playRetryTimer);
+            this._playRetryTimer = null;
+          }
+          releaseMediaElement(this.audioEl);
           syncAutoplayPrompt();
           await this.session.connect(isRetry);
           this.toggleBtn.disabled = false;
         }
 
-        async tryPlay() {
+        async tryPlay(isAbortRetry = false) {
+          if (!this.active || !this.audioEl.srcObject) return;
           try {
             await this.audioEl.play();
             this.blockedAutoplay = false;
-          } catch {
-            this.blockedAutoplay = true;
+          } catch (err) {
+            const name = err && err.name ? err.name : "";
+            if (name === "AbortError") {
+              if (!isAbortRetry && this.active) {
+                if (this._playRetryTimer) clearTimeout(this._playRetryTimer);
+                this._playRetryTimer = setTimeout(() => {
+                  this._playRetryTimer = null;
+                  if (this.active && this.audioEl.srcObject && this.audioEl.paused) {
+                    this.tryPlay(true);
+                  }
+                }, 60);
+              }
+              return;
+            }
+            if (name === "NotAllowedError") {
+              this.blockedAutoplay = true;
+            }
           }
           syncAutoplayPrompt();
         }
 
         disconnect() {
+          if (this._playRetryTimer) {
+            clearTimeout(this._playRetryTimer);
+            this._playRetryTimer = null;
+          }
           this.session.disconnect();
-          releaseMediaElement(this.audioEl);
         }
 
         toggle() {
@@ -2268,6 +2342,8 @@
           sysVideo.play().catch(() => {});
           updateSysMuteIcon(false);
           desktopPlayer.blockedAutoplay = false;
+        } else if (desktopPlayer.session.connected && sysVideo.srcObject && sysVideo.paused) {
+          sysVideo.play().catch(() => {});
         }
         if (micPlayer.blockedAutoplay) {
           micAudio.muted = false;
